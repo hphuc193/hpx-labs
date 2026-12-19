@@ -33,7 +33,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "build/bin" | Out-Null
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          $urls = @(
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          )
+          $downloaded = $false
+          foreach ($u in $urls) {
+            try {
+              Invoke-WebRequest -Uri $u -OutFile "ffmpeg.zip" -TimeoutSec 120 -ErrorAction Stop
+              $downloaded = $true
+              break
+            } catch {
+              Write-Warning "Failed to download from $u : $_"
+            }
+          }
+          if (-not $downloaded) { throw "Could not download FFmpeg from any mirror" }
           Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
           $binDir = Get-ChildItem -Path "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
           Copy-Item "$binDir\ffmpeg.exe" "build/bin/" -Force
@@ -85,7 +99,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "build/bin" | Out-Null
-          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          $urls = @(
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          )
+          $downloaded = $false
+          foreach ($u in $urls) {
+            try {
+              Invoke-WebRequest -Uri $u -OutFile "ffmpeg.zip" -TimeoutSec 120 -ErrorAction Stop
+              $downloaded = $true
+              break
+            } catch {
+              Write-Warning "Failed to download from $u : $_"
+            }
+          }
+          if (-not $downloaded) { throw "Could not download FFmpeg from any mirror" }
           Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
           $binDir = Get-ChildItem -Path "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
           Copy-Item "$binDir\ffmpeg.exe" "build/bin/" -Force
