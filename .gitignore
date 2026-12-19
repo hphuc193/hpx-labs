@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Diagnostic and runtime
+node_modules
+dist
+dist-electron
+dist-release
+build
+out
+.cache
+tmp
+temp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# App data & generated scratch artifacts
+data/history.db
+data/temp/
+out.log
+scratch_*
+qrcode_*.png
+tests/fixtures/extracted/
+tests/fixtures/out_*
+tests/fixtures/merged.pdf
+tests/fixtures/nobg.png
+tests/fixtures/inpaint_src.png
+tests/fixtures/test_mask*.png
+.env
+.env.*
+dist-website/

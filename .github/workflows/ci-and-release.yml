@@ -1,0 +1,108 @@
+name: CI & Windows Release
+
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Run Python unit tests
+        run: npm test
+
+  release-windows:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          npm ci
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Download FFmpeg essentials for bundling
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "build/bin" | Out-Null
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
+          $binDir = Get-ChildItem -Path "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
+          Copy-Item "$binDir\ffmpeg.exe" "build/bin/" -Force
+          Copy-Item "$binDir\ffprobe.exe" "build/bin/" -Force
+          Remove-Item "ffmpeg.zip", "ffmpeg_tmp" -Recurse -Force
+
+      - name: Build Python Worker executable
+        shell: pwsh
+        run: .\scripts\build-worker.ps1
+
+      - name: Build Windows Installer (NSIS) & Portable ZIP
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          cd dist-release
+          $files = Get-ChildItem -File -Include "*.exe","*.zip"
+          $hashes = foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($f.Name)"
+          }
+          $hashes | Set-Content -Path "SHA256SUMS.txt" -Encoding UTF8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-release/*.exe
+            dist-release/*.zip
+            dist-release/SHA256SUMS.txt
+          generate_release_notes: true

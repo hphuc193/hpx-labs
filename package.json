@@ -1,0 +1,93 @@
+{
+  "name": "hpx-labs",
+  "version": "1.4.1",
+  "description": "All-in-one Local-First Desktop File Utility — Image Studio AI, Audio Speech & Voice Clone, PDF Suite, Video FFmpeg, DevTools.",
+  "author": "HPhuc Development Team",
+  "license": "MIT",
+  "main": "apps/desktop/main/index.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "start": "electron apps/desktop/main/index.cjs",
+    "test": "python -m unittest discover tests/unit",
+    "test:integration": "python -m unittest discover tests/integration",
+    "build:worker": "powershell -ExecutionPolicy Bypass -File scripts/build-worker.ps1",
+    "package:win": "vite build && electron-packager . \"HPX labs\" --platform=win32 --arch=x64 --out=dist-release --overwrite --icon=icon.ico --ignore=\"^/(tests|docs|website|build|\\.github|out\\.log|scratch_.*|qrcode_.*\\.png|apps/desktop/renderer/src)\"",
+    "package:installer": "vite build && powershell -ExecutionPolicy Bypass -File scripts/build-worker.ps1 && electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.hpxlabs.desktop",
+    "productName": "HPX labs",
+    "directories": {
+      "output": "dist-release",
+      "buildResources": "apps/desktop/renderer/public"
+    },
+    "files": [
+      "dist/**/*",
+      "apps/desktop/main/**/*",
+      "apps/desktop/preload/**/*",
+      "icon.ico",
+      "package.json",
+      "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "build/worker",
+        "to": "worker"
+      },
+      {
+        "from": "build/bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "HPX-labs-${version}-win-${arch}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "HPX-labs-${version}-win-${arch}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HPX labs"
+    }
+  },
+  "dependencies": {
+    "lucide-react": "^1.61.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.6.1",
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0",
+    "electron-packager": "^17.1.2",
+    "postcss": "^8.5.31",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.5"
+  }
+}

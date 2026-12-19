@@ -1,0 +1,25 @@
+# HPX labs Python Backend Dependencies
+# Core Image & Computer Vision
+pillow>=11.0.0
+opencv-python>=4.10.0
+numpy>=2.0.0
+rembg>=2.0.60
+
+# PDF & Document Processing
+pypdf>=5.0.0
+pymupdf>=1.24.0
+
+# Audio, Speech & Media
+pydub>=0.25.1
+SpeechRecognition>=3.10.0
+faster-whisper>=1.1.0
+edge-tts>=6.1.0
+gTTS>=2.5.0
+pyttsx3>=2.90
+scipy>=1.14.0
+requests>=2.32.0
+
+# Developer Tools
+qrcode>=8.0
+sqlparse>=0.5.0
+PyYAML>=6.0.0

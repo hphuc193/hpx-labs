@@ -1,0 +1,35 @@
+export type NavItem =
+  | 'home'
+  | 'all'
+  | 'image_studio'
+  | 'image'
+  | 'pdf'
+  | 'media'
+  | 'audio'
+  | 'file'
+  | 'dev'
+  | 'batch'
+  | 'workflow'
+  | 'history'
+  | 'settings';
+
+export interface ToolItem {
+  id: string;
+  name: string;
+  category: NavItem;
+  description: string;
+  iconName: string;
+  badge?: string;
+}
+
+export interface TaskRecord {
+  id: string;
+  action: string;
+  params: any;
+  status: 'running' | 'succeeded' | 'failed' | 'cancelled';
+  startTime: number;
+  endTime?: number;
+  durationMs?: number;
+  outputFiles?: string[];
+  error?: string;
+}
