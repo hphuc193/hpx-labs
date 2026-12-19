@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Setup Python
@@ -28,6 +28,18 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
+
+      - name: Setup FFmpeg for unit tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "build/bin" | Out-Null
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "ffmpeg.zip"
+          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
+          $binDir = Get-ChildItem -Path "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
+          Copy-Item "$binDir\ffmpeg.exe" "build/bin/" -Force
+          Copy-Item "$binDir\ffprobe.exe" "build/bin/" -Force
+          Remove-Item "ffmpeg.zip", "ffmpeg_tmp" -Recurse -Force
+          "$PWD\build\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install dependencies
         run: |
@@ -54,7 +66,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Setup Python
@@ -79,6 +91,7 @@ jobs:
           Copy-Item "$binDir\ffmpeg.exe" "build/bin/" -Force
           Copy-Item "$binDir\ffprobe.exe" "build/bin/" -Force
           Remove-Item "ffmpeg.zip", "ffmpeg_tmp" -Recurse -Force
+          "$PWD\build\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Build Python Worker executable
         shell: pwsh
@@ -90,13 +103,12 @@ jobs:
       - name: Generate SHA256SUMS.txt
         shell: pwsh
         run: |
-          cd dist-release
-          $files = Get-ChildItem -File -Include "*.exe","*.zip"
+          $files = Get-ChildItem -Path "dist-release" -File | Where-Object { $_.Extension -in ".exe", ".zip" }
           $hashes = foreach ($f in $files) {
             $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
             "$h  $($f.Name)"
           }
-          $hashes | Set-Content -Path "SHA256SUMS.txt" -Encoding UTF8
+          $hashes | Set-Content -Path "dist-release\SHA256SUMS.txt" -Encoding UTF8
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
