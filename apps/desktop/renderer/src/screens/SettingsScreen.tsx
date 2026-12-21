@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Settings,
   Moon,
@@ -9,93 +9,201 @@ import {
   Cpu,
   ShieldCheck,
   RotateCcw,
-  CheckCircle2,
-  Sliders,
   Folder,
-  Eye
+  Bell,
+  FileWarning,
+  Stethoscope,
+  RefreshCw,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Download,
+  Upload,
+  Trash2,
+  Info,
+  Copy
 } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { Logo } from '../components/Logo';
 import { useTheme } from '../contexts/ThemeContext';
-import { useSettings } from '../contexts/SettingsContext';
+import { useSettings, GlobalSettings } from '../contexts/SettingsContext';
+import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { ResultCard } from '../components/ResultCard';
+import { api, AppInfo } from '../lib/api';
+import { formatBytes } from '../lib/format';
+
+interface DiagCheck {
+  id: string;
+  name: string;
+  available: boolean;
+  version: string | null;
+  purpose: string;
+  required: boolean;
+  install_hint: string | null;
+}
+
+interface Diagnostics {
+  python_version: string;
+  python_executable: string;
+  platform: string;
+  frozen: boolean;
+  checks: DiagCheck[];
+  healthy: boolean;
+  missing_required: string[];
+}
+
+const Section: React.FC<{ icon: React.ComponentType<{ className?: string }>; title: string; desc?: string; children: React.ReactNode; right?: React.ReactNode }> = ({
+  icon: Icon,
+  title,
+  desc,
+  children,
+  right
+}) => (
+  <section className="p-5 rounded-xl bg-surface border border-default space-y-3">
+    <div className="flex justify-between items-start gap-3">
+      <div>
+        <h2 className="text-xs font-semibold text-primary flex items-center gap-2">
+          <Icon className="w-4 h-4" />
+          <span>{title}</span>
+        </h2>
+        {desc && <p className="text-[11px] text-muted mt-1">{desc}</p>}
+      </div>
+      {right}
+    </div>
+    {children}
+  </section>
+);
+
+const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; desc?: string }> = ({ checked, onChange, label, desc }) => (
+  <label className="p-3 bg-subtle rounded-lg border border-default flex items-center justify-between gap-3 cursor-pointer">
+    <div>
+      <div className="text-xs font-medium text-primary">{label}</div>
+      {desc && <div className="text-[11px] text-muted">{desc}</div>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative w-9 h-5 rounded-full transition-colors shrink-0 cursor-pointer ${checked ? 'bg-[var(--text-primary)]' : 'bg-surface-active border border-default'}`}
+    >
+      <span className={`absolute top-0.5 w-4 h-4 rounded-full transition-all ${checked ? 'left-[18px] bg-[var(--bg-canvas)]' : 'left-0.5 bg-[var(--text-muted)]'}`} />
+    </button>
+  </label>
+);
 
 export const SettingsScreen: React.FC = () => {
   const { t, language, setLanguage } = useI18n();
   const { theme, setTheme } = useTheme();
-  const { settings, updateSettings } = useSettings();
-  const [savedNotice, setSavedNotice] = useState<boolean>(false);
+  const { settings, updateSettings, reload } = useSettings();
+  const { toast } = useToast();
+  const [diag, setDiag] = useState<Diagnostics | null>(null);
+  const [diagLoading, setDiagLoading] = useState(false);
+  const [diagError, setDiagError] = useState('');
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
-  const showSavedAlert = () => {
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2000);
+  const saved = () => toast({ kind: 'success', title: t('common.saved'), duration: 1800 });
+
+  const runDiagnostics = async () => {
+    setDiagLoading(true);
+    setDiagError('');
+    const res = await api?.executeTask<Diagnostics>({ action: 'system:diagnostics', params: {}, silent: true });
+    setDiagLoading(false);
+    if (res?.success && res.data) setDiag(res.data);
+    else setDiagError(res?.error || 'Python worker unavailable');
   };
 
-  const handlePickOutputDir = async () => {
+  useEffect(() => {
+    api?.getAppInfo?.().then(setInfo).catch(() => {});
+    runDiagnostics();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickOutputDir = async () => {
+    const res = await api?.pickFiles({ title: t('settings.output_dir'), properties: ['openDirectory'] });
+    if (res && !res.canceled && res.filePaths.length > 0) {
+      updateSettings({ defaultOutputDir: res.filePaths[0] });
+      saved();
+    }
+  };
+
+  const cleanTemp = async () => {
+    const res = await api?.cleanTemp();
+    toast({
+      kind: 'success',
+      title: t('settings.clean_done'),
+      message: t('settings.clean_result', { count: res?.removed || 0, size: formatBytes(res?.freedBytes || 0) })
+    });
+  };
+
+  const exportSettings = () => {
+    const { favorites, recentTools, ...rest } = settings;
+    const data = { format: 'hpx-settings', version: 1, settings: { ...rest, favorites } };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hpx-labs-settings.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importSettings = async (file: File) => {
     try {
-      const res = await (window as any).api.pickFiles({
-        title: 'Chọn thư mục lưu kết quả mặc định',
-        properties: ['openDirectory']
-      });
-      if (res && !res.canceled && res.filePaths.length > 0) {
-        const dir = res.filePaths[0];
-        updateSettings({ defaultOutputDir: dir });
-        showSavedAlert();
-      }
-    } catch (e) {}
+      const data = JSON.parse(await file.text());
+      if (data.format !== 'hpx-settings' || typeof data.settings !== 'object') throw new Error(t('workflow.invalid_file'));
+      await api?.saveSettings(data.settings);
+      await reload();
+      if (data.settings.theme) setTheme(data.settings.theme);
+      if (data.settings.language) setLanguage(data.settings.language);
+      toast({ kind: 'success', title: t('settings.imported') });
+    } catch (e: any) {
+      toast({ kind: 'error', title: t('workflow.import_failed'), message: e.message });
+    }
   };
+
+  const resetAll = async () => {
+    if (!window.confirm(t('settings.confirm_reset'))) return;
+    await api?.resetSettings();
+    await reload();
+    setTheme('system');
+    toast({ kind: 'success', title: t('settings.reset_done') });
+  };
+
+  const copyDiagnostics = () => {
+    const report = { app: info, diagnostics: diag, settings: { ...settings, defaultOutputDir: '<redacted>' } };
+    navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+    toast({ kind: 'success', title: t('action.copied') });
+  };
+
+  const cores = info?.cpus || 8;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12 animate-fade-in">
-      {/* Header */}
+    <div className="space-y-5 max-w-4xl mx-auto pb-12">
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-primary flex items-center gap-2">
-          <Settings className="w-5 h-5 text-accent" />
+          <Settings className="w-5 h-5" />
           <span>{t('settings.title')}</span>
         </h1>
-        <p className="text-secondary text-xs mt-1">
-          {t('settings.subtitle')}
-        </p>
+        <p className="text-secondary text-xs mt-1">{t('settings.subtitle')}</p>
       </div>
 
-      {savedNotice && (
-        <div className="p-3 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{t('common.saved')}</span>
-        </div>
-      )}
-
-      {/* Appearance Section */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <Moon className="w-4 h-4 text-accent" />
-          <span>{t('settings.appearance')}</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Lựa chọn chủ đề màu sắc giao diện. Thiết kế chuẩn Vercel tối giản, sắc nét và tương phản cao.
-        </p>
-
-        <div className="grid grid-cols-3 gap-3 pt-1">
+      <Section icon={Moon} title={t('settings.appearance')}>
+        <div className="grid grid-cols-3 gap-3">
           {[
             { id: 'dark', label: t('settings.theme_dark'), icon: Moon },
             { id: 'light', label: t('settings.theme_light'), icon: Sun },
             { id: 'system', label: t('settings.theme_system'), icon: Laptop }
           ].map((item) => {
             const Icon = item.icon;
-            const isSelected = theme === item.id;
+            const sel = theme === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => {
-                  setTheme(item.id as any);
-                  showSavedAlert();
-                }}
-                className={`p-3.5 rounded border flex flex-col items-center gap-2 transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-subtle border-primary text-primary font-medium'
-                    : 'bg-surface border-default text-secondary hover:text-primary hover:border-strong'
+                onClick={() => setTheme(item.id as any)}
+                aria-pressed={sel}
+                className={`p-3.5 rounded-lg border flex flex-col items-center gap-2 transition-all cursor-pointer ${
+                  sel ? 'bg-subtle border-[var(--text-primary)] text-primary font-medium' : 'bg-surface border-default text-secondary hover:text-primary hover:border-hover'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -104,228 +212,222 @@ export const SettingsScreen: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </Section>
 
-      {/* Language Section */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <Languages className="w-4 h-4 text-accent" />
-          <span>{t('settings.language')}</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Thay đổi ngôn ngữ hiển thị trên toàn bộ các công cụ và thông báo.
-        </p>
-
-        <div className="grid grid-cols-2 gap-3 max-w-sm pt-1">
+      <Section icon={Languages} title={t('settings.language')}>
+        <div className="grid grid-cols-2 gap-3 max-w-sm">
           {[
             { id: 'vi', label: 'Tiếng Việt' },
             { id: 'en', label: 'English' }
-          ].map((lang) => {
-            const isSelected = language === lang.id;
-            return (
-              <button
-                key={lang.id}
-                onClick={() => {
-                  setLanguage(lang.id as any);
-                  showSavedAlert();
-                }}
-                className={`p-3 rounded border text-center transition-all cursor-pointer text-xs ${
-                  isSelected
-                    ? 'bg-subtle border-primary text-primary font-medium'
-                    : 'bg-surface border-default text-secondary hover:text-primary hover:border-strong'
-                }`}
-              >
-                {lang.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Default Output Directory */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <Folder className="w-4 h-4 text-accent" />
-          <span>{t('settings.output_dir')}</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Thư mục được chọn làm đích lưu trữ mặc định khi xử lý tệp xuất.
-        </p>
-
-        <div className="flex gap-2 pt-1">
-          <input
-            type="text"
-            readOnly
-            value={settings.defaultOutputDir}
-            className="flex-1 bg-subtle border border-default rounded px-3 py-2 text-xs font-mono text-primary outline-none"
-          />
-          <Button variant="secondary" onClick={handlePickOutputDir}>
-            <FolderOpen className="w-3.5 h-3.5 mr-1" />
-            <span>{t('output.select_custom')}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Performance & Concurrency */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-accent" />
-            <span>{t('settings.concurrency')}</span>
-          </h3>
-          <Badge variant="outline">{settings.maxParallelTasks} luồng song song</Badge>
-        </div>
-        <p className="text-[11px] text-muted">
-          Giới hạn số tác vụ xử lý đồng thời để tránh làm quá tải CPU máy tính của bạn khi chạy hàng loạt.
-        </p>
-
-        <input
-          type="range"
-          min="1"
-          max="8"
-          value={settings.maxParallelTasks}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            updateSettings({ maxParallelTasks: val });
-            showSavedAlert();
-          }}
-          className="w-full accent-primary cursor-pointer mt-2"
-        />
-      </div>
-
-      {/* Studio Canvas & Ergonomics */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <Eye className="w-4 h-4 text-accent" />
-          <span>Tùy Chọn Không Gian Sáng Tạo & Thao Tác Chuột (Studio Canvas & Ergonomics)</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Cấu hình hành vi con trỏ, phóng to thu nhỏ và tính năng hít lưới trên Image Studio và Diagram Studio.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
-          <div className="p-3 bg-subtle rounded border border-default flex items-center justify-between">
-            <div>
-              <div className="font-medium text-primary">Phóng to theo tâm con trỏ (Zoom to Cursor)</div>
-              <div className="text-[11px] text-muted">Giữ điểm dưới chuột cố định khi cuộn Ctrl+Wheel</div>
-            </div>
-            <input
-              type="checkbox"
-              defaultChecked
-              onChange={() => showSavedAlert()}
-              className="accent-primary rounded cursor-pointer"
-            />
-          </div>
-
-          <div className="p-3 bg-subtle rounded border border-default flex items-center justify-between">
-            <div>
-              <div className="font-medium text-primary">Bật hít lưới tự động (Snap to Grid)</div>
-              <div className="text-[11px] text-muted">Hít các đối tượng và node vào bước 10px</div>
-            </div>
-            <input
-              type="checkbox"
-              defaultChecked
-              onChange={() => showSavedAlert()}
-              className="accent-primary rounded cursor-pointer"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Storage & Cache Management */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <RotateCcw className="w-4 h-4 text-accent" />
-          <span>Bộ nhớ đệm & Phục hồi Dự án (Storage & Cache)</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Tự động sao lưu tiến trình làm việc trên Image Studio, Diagram Studio và dọn dẹp các tệp tạm an toàn.
-        </p>
-
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              showSavedAlert();
-              alert('Đã dọn dẹp sạch toàn bộ bộ nhớ cache tạm thời và lịch sử dự án.');
-            }}
-            className="text-xs"
-          >
-            <span>Dọn dẹp bộ nhớ đệm (Cache Clean)</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => {
-              const report = {
-                appName: 'HPX labs',
-                platform: navigator.platform,
-                theme,
-                language,
-                concurrency: settings.maxParallelTasks,
-                timestamp: new Date().toISOString()
-              };
-              const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `system_diagnostic_${Date.now()}.json`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-            className="text-xs"
-          >
-            <span>Xuất Báo cáo Chẩn đoán Hệ thống</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* System Dependencies Status */}
-      <div className="p-5 rounded-lg bg-surface border border-default space-y-3">
-        <h3 className="text-xs font-medium text-primary flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-accent" />
-          <span>{t('settings.system_status')}</span>
-        </h3>
-        <p className="text-[11px] text-muted">
-          Trạng thái kiểm tra môi trường thực thi và các động cơ xử lý ngoại tuyến tích hợp sẵn.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          {[
-            { name: 'Python 3.12 Runtime', status: 'Hoạt động tốt', engine: 'Local Subprocess Worker' },
-            { name: 'FFmpeg 8.1 Engine', status: 'Hoạt động tốt', engine: 'Native Windows Binary' },
-            { name: 'Rembg AI (U2-Net Model)', status: 'Sẵn sàng cục bộ', engine: 'ONNX Runtime CPU' },
-            { name: 'Pillow & OpenCV', status: 'Hoạt động tốt', engine: 'SIMD Image Processing' },
-            { name: 'PyMuPDF & PyPDF', status: 'Hoạt động tốt', engine: 'Document Parsing Engine' },
-            { name: 'Node.js Ops & Crypto', status: 'Hoạt động tốt', engine: 'V8 Fast Execution' }
-          ].map((item, idx) => (
-            <div key={idx} className="p-3 bg-subtle rounded border border-default flex justify-between items-center">
-              <div>
-                <span className="text-xs font-medium text-primary block">{item.name}</span>
-                <span className="text-[10px] text-muted">{item.engine}</span>
-              </div>
-              <Badge variant="success">
-                <ShieldCheck className="w-3 h-3 mr-1" />
-                <span>{item.status}</span>
-              </Badge>
-            </div>
+          ].map((lang) => (
+            <button
+              key={lang.id}
+              onClick={() => setLanguage(lang.id as any)}
+              aria-pressed={language === lang.id}
+              className={`p-3 rounded-lg border text-center transition-all cursor-pointer text-xs ${
+                language === lang.id ? 'bg-subtle border-[var(--text-primary)] text-primary font-medium' : 'bg-surface border-default text-secondary hover:text-primary hover:border-hover'
+              }`}
+            >
+              {lang.label}
+            </button>
           ))}
         </div>
-      </div>
+      </Section>
 
-      {/* About HPX labs Brand Card */}
-      <div className="p-5 rounded-lg bg-surface border border-default flex items-center justify-between gap-4">
+      <Section icon={Folder} title={t('settings.output_dir')} desc={t('settings.output_dir_desc')}>
+        <div className="flex gap-2">
+          <input type="text" readOnly value={settings.defaultOutputDir} className="field font-mono flex-1" aria-label={t('settings.output_dir')} />
+          <Button variant="secondary" onClick={pickOutputDir} icon={<FolderOpen className="w-3.5 h-3.5" />}>
+            {t('output.select_custom')}
+          </Button>
+          <Button variant="ghost" onClick={() => api?.openFile(settings.defaultOutputDir)} title={t('action.open_folder')} icon={<FolderOpen className="w-3.5 h-3.5" />} />
+        </div>
+      </Section>
+
+      <Section icon={FileWarning} title={t('settings.overwrite_title')} desc={t('settings.overwrite_desc')}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(['rename', 'ask', 'overwrite'] as GlobalSettings['overwriteAction'][]).map((opt) => (
+            <button
+              key={opt}
+              onClick={() => {
+                updateSettings({ overwriteAction: opt });
+                saved();
+              }}
+              aria-pressed={settings.overwriteAction === opt}
+              className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                settings.overwriteAction === opt ? 'bg-subtle border-[var(--text-primary)]' : 'bg-surface border-default hover:border-hover'
+              }`}
+            >
+              <p className="text-xs font-medium text-primary">{t(`settings.overwrite_${opt}`)}</p>
+              <p className="text-[11px] text-muted mt-0.5">{t(`settings.overwrite_${opt}_desc`)}</p>
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        icon={Cpu}
+        title={t('settings.concurrency')}
+        desc={t('settings.concurrency_desc', { cores })}
+        right={<Badge variant="outline">{t('settings.parallel_value', { count: settings.maxParallelTasks })}</Badge>}
+      >
+        <input
+          type="range"
+          min={1}
+          max={8}
+          value={settings.maxParallelTasks}
+          onChange={(e) => updateSettings({ maxParallelTasks: Number(e.target.value) })}
+          className="slider-minimal"
+          aria-label={t('settings.concurrency')}
+        />
+        <div className="flex justify-between text-[10px] text-muted font-mono">
+          <span>1</span>
+          <span>{t('settings.recommended', { count: Math.max(1, Math.min(4, Math.floor(cores / 2))) })}</span>
+          <span>8</span>
+        </div>
+      </Section>
+
+      <Section icon={Bell} title={t('settings.behavior')}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <Toggle
+            checked={settings.notifyOnComplete}
+            onChange={(v) => updateSettings({ notifyOnComplete: v })}
+            label={t('settings.notify')}
+            desc={t('settings.notify_desc')}
+          />
+          <Toggle
+            checked={settings.autoOpenFolder}
+            onChange={(v) => updateSettings({ autoOpenFolder: v })}
+            label={t('settings.auto_open')}
+            desc={t('settings.auto_open_desc')}
+          />
+          <Toggle
+            checked={settings.zoomToCursor}
+            onChange={(v) => updateSettings({ zoomToCursor: v })}
+            label={t('settings.zoom_cursor')}
+            desc={t('settings.zoom_cursor_desc')}
+          />
+          <Toggle checked={settings.snapToGrid} onChange={(v) => updateSettings({ snapToGrid: v })} label={t('settings.snap')} desc={t('settings.snap_desc')} />
+        </div>
+      </Section>
+
+      <Section
+        icon={Stethoscope}
+        title={t('settings.system_status')}
+        desc={t('settings.system_status_desc')}
+        right={
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="ghost" onClick={copyDiagnostics} icon={<Copy className="w-3 h-3" />} disabled={!diag}>
+              {t('action.copy')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={runDiagnostics} loading={diagLoading} icon={<RefreshCw className="w-3 h-3" />}>
+              {t('settings.recheck')}
+            </Button>
+          </div>
+        }
+      >
+        {diagError && (
+          <div className="p-3 rounded-lg border border-[var(--danger)]/30 bg-[var(--danger-subtle)] text-[11px] text-[var(--danger)] space-y-1">
+            <p className="font-semibold flex items-center gap-1.5">
+              <XCircle className="w-3.5 h-3.5" /> {t('settings.worker_down')}
+            </p>
+            <p className="font-mono break-all">{diagError}</p>
+            <p className="text-secondary">{t('settings.worker_down_hint')}</p>
+          </div>
+        )}
+        {!diag && diagLoading && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-12 rounded-lg skeleton" />
+            ))}
+          </div>
+        )}
+        {diag && (
+          <>
+            <div
+              className={`p-2.5 rounded-lg text-[11px] flex items-center gap-2 ${
+                diag.healthy ? 'bg-[var(--success-subtle)] text-[var(--success)]' : 'bg-[var(--warning-subtle)] text-[var(--warning)]'
+              }`}
+            >
+              {diag.healthy ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+              {diag.healthy ? t('settings.healthy') : t('settings.missing', { list: diag.missing_required.join(', ') })}
+              <span className="ml-auto text-muted font-mono">Python {diag.python_version}{diag.frozen ? ' · bundled' : ''}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {diag.checks.map((c) => (
+                <div key={c.id} className="p-2.5 bg-subtle rounded-lg border border-default flex justify-between items-center gap-2">
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium text-primary block">
+                      {c.name}
+                      {!c.required && <span className="text-[10px] text-muted font-normal"> · {t('settings.optional')}</span>}
+                    </span>
+                    <span className="text-[10px] text-muted block truncate" title={c.version || c.install_hint || ''}>
+                      {c.available ? c.version || c.purpose : c.install_hint}
+                    </span>
+                  </div>
+                  {c.available ? (
+                    <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0" />
+                  ) : c.required ? (
+                    <XCircle className="w-4 h-4 text-[var(--danger)] shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-[var(--warning)] shrink-0" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </Section>
+
+      <Section icon={ShieldCheck} title={t('settings.maintenance')} desc={t('settings.maintenance_desc')}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={cleanTemp} icon={<Trash2 className="w-3.5 h-3.5" />}>
+            {t('settings.clean_temp')}
+          </Button>
+          <Button variant="secondary" onClick={() => api?.openLogsFolder()} icon={<FolderOpen className="w-3.5 h-3.5" />}>
+            {t('settings.open_data')}
+          </Button>
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importSettings(f);
+              e.target.value = '';
+            }}
+          />
+          <Button variant="outline" onClick={exportSettings} icon={<Download className="w-3.5 h-3.5" />}>
+            {t('settings.export')}
+          </Button>
+          <Button variant="outline" onClick={() => importRef.current?.click()} icon={<Upload className="w-3.5 h-3.5" />}>
+            {t('settings.import')}
+          </Button>
+          <Button variant="danger" onClick={resetAll} icon={<RotateCcw className="w-3.5 h-3.5" />}>
+            {t('settings.reset')}
+          </Button>
+        </div>
+      </Section>
+
+      <section className="p-5 rounded-xl bg-surface border border-default flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <Logo size={42} />
           <div>
-            <h4 className="text-sm font-bold text-primary tracking-tight">HPX labs</h4>
-            <p className="text-xs text-muted">All-in-one Local-First Desktop File Utility • Phiên bản 1.4.1</p>
+            <h4 className="text-sm font-bold text-primary tracking-tight">HPX labs {info ? `v${info.version}` : ''}</h4>
+            <p className="text-xs text-muted">{t('app.tagline')}</p>
+            {info && (
+              <p className="text-[10px] text-muted font-mono mt-1 flex items-center gap-1">
+                <Info className="w-3 h-3" />
+                Electron {info.electron} · Chromium {info.chrome.split('.')[0]} · Node {info.node} · {info.platform}-{info.arch} · {info.cpus} CPU · {info.totalMemGb} GB
+              </p>
+            )}
           </div>
         </div>
         <Badge variant="monochrome" className="font-mono text-[10px]">
-          100% Offline Architecture
+          {t('settings.local_first')}
         </Badge>
-      </div>
+      </section>
     </div>
   );
 };

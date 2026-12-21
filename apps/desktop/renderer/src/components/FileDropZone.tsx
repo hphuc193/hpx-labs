@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
-import { UploadCloud, File, X, Plus, FolderOpen } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { UploadCloud, File, X, Plus, FolderOpen, AlertTriangle } from 'lucide-react';
 import { Button } from './ui/Button';
 import { useI18n } from '../contexts/I18nContext';
+import { api, pathsFromDrop } from '../lib/api';
+import { basename, extname, formatBytes } from '../lib/format';
 
 interface FileDropZoneProps {
   files: string[];
@@ -13,6 +15,8 @@ interface FileDropZoneProps {
   filters?: { name: string; extensions: string[] }[];
   title?: string;
   subtitle?: string;
+  /** Allow picking folders instead of files */
+  directory?: boolean;
 }
 
 export const FileDropZone: React.FC<FileDropZoneProps> = ({
@@ -24,97 +28,139 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
   acceptLabel,
   filters = [],
   title,
-  subtitle
+  subtitle,
+  directory = false
 }) => {
   const { t } = useI18n();
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
+  const [rejected, setRejected] = useState<string[]>([]);
+  const [sizes, setSizes] = useState<Record<string, number>>({});
   const allowMultiple = multiple && maxFiles !== 1;
+
+  const allowedExts = filters.flatMap((f) => f.extensions.map((e) => e.toLowerCase())).filter((e) => e !== '*');
+
+  // Load file sizes for display
+  useEffect(() => {
+    const missing = files.filter((f) => sizes[f] === undefined);
+    if (missing.length === 0 || !api?.statFiles) return;
+    api.statFiles(missing).then((stats) => {
+      setSizes((prev) => {
+        const next = { ...prev };
+        stats.forEach((s) => (next[s.path] = s.exists && !s.isDirectory ? s.size || 0 : -1));
+        return next;
+      });
+    }).catch(() => {});
+  }, [files]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const applyFiles = (incoming: string[]) => {
+    let accepted = incoming;
+    if (!directory && allowedExts.length > 0) {
+      accepted = incoming.filter((p) => allowedExts.includes(extname(p)));
+      setRejected(incoming.filter((p) => !accepted.includes(p)));
+    } else {
+      setRejected([]);
+    }
+    if (accepted.length === 0) return;
+    if (allowMultiple) {
+      const combined = Array.from(new Set([...files, ...accepted]));
+      onFilesChange(maxFiles ? combined.slice(0, maxFiles) : combined);
+    } else {
+      onFilesChange([accepted[0]]);
+    }
+  };
 
   const handlePick = async () => {
     try {
-      if ((window as any).api?.pickFiles) {
-        const res = await (window as any).api.pickFiles({
-          title: title || t('dropzone.title'),
-          filters,
-          properties: allowMultiple ? ['openFile', 'multiSelections'] : ['openFile']
-        });
-        if (res && !res.canceled && res.filePaths.length > 0) {
-          if (allowMultiple) {
-            const combined = Array.from(new Set([...files, ...res.filePaths]));
-            onFilesChange(maxFiles ? combined.slice(0, maxFiles) : combined);
-          } else {
-            onFilesChange([res.filePaths[0]]);
-          }
-        }
-      }
+      if (!api?.pickFiles) return;
+      const props = directory ? ['openDirectory'] : allowMultiple ? ['openFile', 'multiSelections'] : ['openFile'];
+      const res = await api.pickFiles({ title: title || t('dropzone.title'), filters, properties: props });
+      if (res && !res.canceled && res.filePaths.length > 0) applyFiles(res.filePaths);
     } catch (e) {}
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    const droppedFiles = Array.from(e.dataTransfer.files).map((f: any) => f.path || f.name);
-    if (droppedFiles.length > 0) {
-      if (allowMultiple) {
-        const combined = Array.from(new Set([...files, ...droppedFiles]));
-        onFilesChange(maxFiles ? combined.slice(0, maxFiles) : combined);
-      } else {
-        onFilesChange([droppedFiles[0]]);
-      }
-    }
+    const dropped = pathsFromDrop(e);
+    if (dropped.length > 0) applyFiles(dropped);
   };
 
   const removeFile = (index: number) => {
-    const updated = files.filter((_, i) => i !== index);
-    onFilesChange(updated);
+    onFilesChange(files.filter((_, i) => i !== index));
   };
 
-  const getFilename = (fp: string) => fp.split('\\').pop()?.split('/').pop() || fp;
+  const totalSize = files.reduce((s, f) => s + (sizes[f] > 0 ? sizes[f] : 0), 0);
 
   return (
     <div className="space-y-3">
       {/* Drop Target Area */}
       <div
-        onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+        role="button"
+        tabIndex={0}
+        aria-label={t('dropzone.title')}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragOver(true);
+        }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
         onClick={handlePick}
-        className={`relative border border-dashed rounded-xl p-6 text-center transition-all cursor-pointer group select-none ${
-          isDragOver
-            ? 'border-primary bg-surface-hover scale-[1.005]'
-            : 'border-default hover:border-hover bg-subtle'
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handlePick();
+          }
+        }}
+        className={`relative border border-dashed rounded-xl ${files.length > 0 ? 'p-4' : 'p-6'} text-center transition-all cursor-pointer group select-none ${
+          isDragOver ? 'border-[var(--text-primary)] bg-surface-hover scale-[1.005]' : 'border-default hover:border-hover bg-subtle'
         }`}
       >
-        <div className="max-w-md mx-auto space-y-2">
-          <div className="w-10 h-10 rounded-lg bg-surface border border-default flex items-center justify-center mx-auto text-secondary group-hover:text-primary transition-colors">
+        <div className={`max-w-md mx-auto ${files.length > 0 ? 'flex items-center justify-center gap-3' : 'space-y-2'}`}>
+          <div className="w-10 h-10 rounded-lg bg-surface border border-default flex items-center justify-center mx-auto text-secondary group-hover:text-primary transition-colors shrink-0">
             <UploadCloud className="w-5 h-5" />
           </div>
-          <div>
+          <div className={files.length > 0 ? 'text-left' : ''}>
             <p className="text-xs font-semibold text-primary">
-              {t('dropzone.title')}
+              {isDragOver ? t('dropzone.release') : directory ? t('dropzone.title_folder') : t('dropzone.title')}
             </p>
             <p className="text-[11px] text-muted mt-0.5">
-              {subtitle || acceptLabel || (accept ? `Định dạng: ${accept}` : t('dropzone.subtitle'))}
+              {subtitle || acceptLabel || (accept ? `${t('dropzone.formats')}: ${accept}` : t('dropzone.subtitle'))}
             </p>
           </div>
-          <div className="pt-1">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-medium bg-surface border border-default text-secondary group-hover:text-primary">
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>{t('action.browse')}</span>
-            </span>
-          </div>
+          {files.length === 0 && (
+            <div className="pt-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-medium bg-surface border border-default text-secondary group-hover:text-primary">
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>{directory ? t('action.browse_folder') : t('action.browse')}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
+
+      {rejected.length > 0 && (
+        <div className="flex items-start gap-2 p-2.5 rounded-lg border border-[var(--warning)]/30 bg-[var(--warning-subtle)] text-[11px] text-[var(--warning)]">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span className="flex-1">
+            {t('dropzone.rejected', { count: rejected.length })}: {rejected.slice(0, 3).map(basename).join(', ')}
+            {rejected.length > 3 ? '…' : ''}
+          </span>
+          <button onClick={() => setRejected([])} className="cursor-pointer" aria-label="Dismiss">
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
 
       {/* Selected Files List */}
       {files.length > 0 && (
         <div className="bg-surface rounded-xl border border-default divide-y divide-subtle overflow-hidden">
-          <div className="p-2.5 px-3.5 bg-subtle flex justify-between items-center text-xs">
+          <div className="p-2 px-3.5 bg-subtle flex justify-between items-center text-xs">
             <span className="text-secondary font-medium">
               {t('dropzone.files_selected', { count: files.length })}
+              {totalSize > 0 && <span className="text-muted font-normal"> · {formatBytes(totalSize)}</span>}
             </span>
-            <div className="flex gap-2">
-              {multiple && (
+            <div className="flex gap-1">
+              {allowMultiple && (
                 <Button size="sm" variant="ghost" onClick={handlePick} icon={<Plus className="w-3 h-3" />}>
                   {t('dropzone.add_more')}
                 </Button>
@@ -127,16 +173,26 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
 
           <div className="max-h-48 overflow-y-auto divide-y divide-subtle">
             {files.map((fp, i) => (
-              <div key={i} className="p-2 px-3 flex items-center justify-between text-xs hover:bg-surface-hover gap-3 transition-colors">
+              <div key={fp} className="p-2 px-3 flex items-center justify-between text-xs hover:bg-surface-hover gap-3 transition-colors">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <File className="w-3.5 h-3.5 text-muted shrink-0" />
-                  <span className="text-primary truncate font-mono text-[11px]">{getFilename(fp)}</span>
-                  <span className="text-muted text-[10px] truncate max-w-[200px] hidden sm:inline">{fp}</span>
+                  <span className="text-primary truncate font-mono text-[11px]" title={fp}>
+                    {basename(fp)}
+                  </span>
+                  {sizes[fp] === -1 ? (
+                    <span className="text-[10px] text-[var(--danger)] shrink-0">{t('dropzone.missing')}</span>
+                  ) : sizes[fp] !== undefined ? (
+                    <span className="text-[10px] text-muted shrink-0">{formatBytes(sizes[fp])}</span>
+                  ) : null}
                 </div>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); removeFile(i); }}
-                  className="p-1 rounded text-muted hover:text-primary hover:bg-surface-active transition-colors shrink-0"
+                  aria-label={t('action.remove')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeFile(i);
+                  }}
+                  className="p-1 rounded text-muted hover:text-primary hover:bg-surface-active transition-colors shrink-0 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

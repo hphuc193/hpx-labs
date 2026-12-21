@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { FileDropZone } from '../components/FileDropZone';
 import { OutputConfig, OutputSettings } from '../components/OutputConfig';
 import { ResultCard } from '../components/ResultCard';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 
@@ -24,6 +25,11 @@ export const MediaToolsScreen: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<string>('convert');
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
+
+  useNavIntent('media', (intent) => {
+    if (intent.tab) setActiveTab(intent.tab as any);
+    if (intent.files?.length) setSelectedFiles(intent.files);
+  });
   const selectedFile = selectedFiles[0] || '';
 
   const [outputSettings, setOutputSettings] = useState<OutputSettings>({

@@ -16,6 +16,7 @@ import {
   Check,
   FileText
 } from 'lucide-react';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { FileDropZone } from '../components/FileDropZone';
 import { Button } from '../components/ui/Button';
@@ -41,6 +42,16 @@ export const FileUtilitiesScreen: React.FC = () => {
 
   // Checksum Verifier states
   const [verifierFiles, setVerifierFiles] = useState<string[]>([]);
+
+  useNavIntent('file', (intent) => {
+    const tab = (intent.tab || (intent.files?.length ? 'hash' : '')) as any;
+    if (tab) setActiveTab(tab);
+    const files = intent.files || [];
+    if (!files.length) return;
+    if (tab === 'rename') handleRenameFilesChange(files);
+    else if (tab === 'verifier') handleVerifierFileChange(files.slice(0, 1));
+    else handleHashFileChange(files.slice(0, 1));
+  });
   const [expectedHash, setExpectedHash] = useState<string>('');
   const [verifierAlgo, setVerifierAlgo] = useState<'sha256' | 'md5' | 'sha1' | 'sha512'>('sha256');
   const [calculatedHash, setCalculatedHash] = useState<string>('');
@@ -53,6 +64,8 @@ export const FileUtilitiesScreen: React.FC = () => {
   // Duplicate states
   const [dupFolder, setDupFolder] = useState<string>('');
   const [dupResult, setDupResult] = useState<any[]>([]);
+  const [dupSelected, setDupSelected] = useState<Set<string>>(new Set());
+  const [canUndoRename, setCanUndoRename] = useState(false);
 
   // Text diff states
   const [diffText1, setDiffText1] = useState<string>('Hello World\nLine 2 original\nLine 3');
@@ -105,9 +118,70 @@ export const FileUtilitiesScreen: React.FC = () => {
     setError('');
     try {
       const res = await (window as any).api.batchRenameExecute(renamePreviews);
-      setResult({ message: `Đã đổi tên thành công ${res.succeeded} tệp!` });
+      setResult({ message: `Đã đổi tên thành công ${res.succeeded} tệp!${res.failed ? ` (${res.failed} lỗi)` : ''}` });
+      setCanUndoRename(!!res.canUndo);
       setRenameFiles([]);
       setRenamePreviews([]);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleUndoRename = async () => {
+    setIsProcessing(true);
+    setError('');
+    try {
+      const res = await (window as any).api.batchRenameUndo();
+      setResult({ message: `Đã hoàn tác ${res.restored} tệp về tên cũ.` });
+      if (res.errors?.length) setError(res.errors.join('\n'));
+      setCanUndoRename(false);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const toggleDupSelect = (p: string) =>
+    setDupSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(p)) n.delete(p);
+      else n.add(p);
+      return n;
+    });
+
+  const selectAllButFirst = () => {
+    const n = new Set<string>();
+    dupResult.forEach((g: any) => g.files.slice(1).forEach((p: string) => n.add(p)));
+    setDupSelected(n);
+  };
+
+  const handleTrashDuplicates = async () => {
+    const paths = Array.from(dupSelected);
+    if (!paths.length) return;
+    // Never allow deleting every copy of a group
+    const wipesGroup = dupResult.some((g: any) => g.files.every((p: string) => dupSelected.has(p)));
+    if (wipesGroup) {
+      setError('Mỗi nhóm phải giữ lại ít nhất một bản. Hãy bỏ chọn ít nhất một tệp trong mỗi nhóm.');
+      return;
+    }
+    if (!window.confirm(`Chuyển ${paths.length} tệp trùng lặp vào Thùng rác?\nBạn có thể khôi phục chúng từ Thùng rác của Windows.`)) return;
+    setIsProcessing(true);
+    setError('');
+    try {
+      const res = await (window as any).api.trashFiles(paths);
+      const trashed = new Set<string>(res.trashed || []);
+      setDupResult((prev) =>
+        prev
+          .map((g: any) => ({ ...g, files: g.files.filter((p: string) => !trashed.has(p)) }))
+          .map((g: any) => ({ ...g, count: g.files.length }))
+          .filter((g: any) => g.files.length > 1)
+      );
+      setDupSelected(new Set());
+      setResult({ message: `Đã chuyển ${trashed.size} tệp vào Thùng rác.` });
+      if (res.failed?.length) setError(res.failed.map((f: any) => `${f.path}: ${f.error}`).join('\n'));
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -232,6 +306,7 @@ export const FileUtilitiesScreen: React.FC = () => {
         });
         if (taskRes.success) {
           setDupResult(taskRes.data.duplicates || []);
+          setDupSelected(new Set());
         } else {
           setError(taskRes.error);
         }
@@ -432,7 +507,7 @@ export const FileUtilitiesScreen: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-2 flex justify-end gap-2">
                     <Button
                       variant="primary"
                       onClick={handleExecuteRename}
@@ -672,7 +747,7 @@ export const FileUtilitiesScreen: React.FC = () => {
 
           <div className="p-3 bg-subtle border border-default rounded text-xs text-secondary flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>Chính sách an toàn tuyệt đối: HPhuc Toolkit không bao giờ tự ý xóa tệp tin của bạn.</span>
+            <span>An toàn: HPX labs không bao giờ tự xóa tệp. Tệp bạn chọn chỉ được chuyển vào Thùng rác và có thể khôi phục.</span>
           </div>
 
           {dupFolder && (
@@ -681,7 +756,21 @@ export const FileUtilitiesScreen: React.FC = () => {
 
           {dupResult.length > 0 ? (
             <div className="space-y-3 pt-2">
-              <span className="text-xs text-secondary font-medium">Tìm thấy {dupResult.length} nhóm tệp nội dung giống nhau:</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-secondary font-medium">
+                  Tìm thấy {dupResult.length} nhóm tệp giống nhau · lãng phí{' '}
+                  {(dupResult.reduce((a: number, g: any) => a + g.size_bytes * (g.files.length - 1), 0) / 1048576).toFixed(2)} MB
+                </span>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={selectAllButFirst}>Chọn tất cả trừ bản đầu</Button>
+                  {dupSelected.size > 0 && (
+                    <Button size="sm" variant="ghost" onClick={() => setDupSelected(new Set())}>Bỏ chọn</Button>
+                  )}
+                  <Button size="sm" variant="danger" disabled={dupSelected.size === 0 || isProcessing} onClick={handleTrashDuplicates}>
+                    Chuyển {dupSelected.size} tệp vào Thùng rác
+                  </Button>
+                </div>
+              </div>
               {dupResult.map((group, idx) => (
                 <div key={idx} className="p-3 bg-subtle rounded border border-default space-y-2 text-xs">
                   <div className="flex justify-between items-center">
@@ -690,9 +779,15 @@ export const FileUtilitiesScreen: React.FC = () => {
                   </div>
                   <div className="space-y-1 font-mono text-[11px]">
                     {group.files.map((p: string, pIdx: number) => (
-                      <div key={pIdx} className="truncate text-secondary bg-surface px-2.5 py-1.5 rounded border border-default">
-                        {p}
-                      </div>
+                      <label
+                        key={pIdx}
+                        className={`flex items-center gap-2 text-secondary bg-surface px-2.5 py-1.5 rounded border cursor-pointer ${dupSelected.has(p) ? 'border-[var(--danger)]/50' : 'border-default'}`}
+                      >
+                        <input type="checkbox" checked={dupSelected.has(p)} onChange={() => toggleDupSelect(p)} className="shrink-0" />
+                        <span className="truncate flex-1" title={p}>{p}</span>
+                        {pIdx === 0 && <Badge variant="outline">giữ</Badge>}
+                        <button type="button" onClick={(e) => { e.preventDefault(); (window as any).api.revealFile(p); }} className="text-muted hover:text-primary shrink-0 cursor-pointer">Mở vị trí</button>
+                      </label>
                     ))}
                   </div>
                 </div>
@@ -766,6 +861,13 @@ export const FileUtilitiesScreen: React.FC = () => {
 
       {/* Result / Error Cards */}
       {result && <ResultCard success={true} message={result.message} />}
+      {activeTab === 'rename' && canUndoRename && (
+        <div className="flex justify-end">
+          <Button variant="outline" size="sm" onClick={handleUndoRename} disabled={isProcessing}>
+            Hoàn tác lần đổi tên vừa rồi
+          </Button>
+        </div>
+      )}
       {error && <ResultCard success={false} error={error} />}
     </div>
   );

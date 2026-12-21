@@ -38,6 +38,7 @@ import { Button } from '../components/ui/Button';
 import { FileDropZone } from '../components/FileDropZone';
 import { OutputConfig, OutputSettings } from '../components/OutputConfig';
 import { ResultCard } from '../components/ResultCard';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 
@@ -52,6 +53,11 @@ export const AudioToolsScreen: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<string>('clone');
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
+
+  useNavIntent('audio', (intent) => {
+    if (intent.tab) setActiveTab(intent.tab as any);
+    if (intent.files?.length) setSelectedFiles(intent.files);
+  });
   const selectedFile = selectedFiles[0] || '';
 
   // 0. Voice Clone States

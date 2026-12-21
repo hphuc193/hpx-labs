@@ -31,10 +31,12 @@ Tài liệu này ghi nhận đầy đủ trạng thái các tính năng của b�
 |---|---|---|
 | Ghép tệp PDF (Merge PDF) | Đã triển khai | Ghép nhiều tệp PDF theo thứ tự tùy chỉnh |
 | Tách tệp PDF (Split PDF) | Đã triển khai | Tách theo khoảng trang hoặc tách từng trang riêng biệt |
-| Trích xuất & Sắp xếp lại trang PDF | Đã triển khai | Chọn trang cụ thể, xoay trang 90/180/270 độ, xóa trang |
+| Trích xuất & Sắp xếp lại trang PDF | Đã triển khai | Lưới ảnh thu nhỏ: kéo thả đổi thứ tự, xoay 90°, xóa/khôi phục trang |
+| Đóng dấu chữ chìm PDF (Watermark) | Đã triển khai (v1.5.0) | Chữ chéo trang, độ mờ/màu/cỡ chữ, font Unicode được subset |
+| Đánh số trang PDF | Đã triển khai (v1.5.0) | 6 vị trí, định dạng "{n} / {total}", "Trang {n}"…, số bắt đầu |
 | Chuyển đổi Ảnh sang PDF (Images to PDF) | Đã triển khai | Ghép nhiều ảnh thành 1 tài liệu PDF chất lượng cao |
 | Chuyển đổi PDF sang Ảnh (PDF to Images) | Đã triển khai | Xuất các trang PDF ra định dạng PNG/JPG sắc nét |
-| Nén & Tối ưu hóa PDF | Đã triển khai | Giảm dung lượng bằng cách tối ưu luồng đối tượng và hình ảnh |
+| Nén & Tối ưu hóa PDF | Đã triển khai | 4 mức (lossless/light/balanced/strong): nén lại ảnh nhúng + tối ưu cấu trúc; giữ bản gốc nếu không nhỏ hơn |
 | Đặt & Gỡ mật khẩu bảo vệ PDF | Đã triển khai | Mã hóa bảo vệ tài liệu; chỉ gỡ khi người dùng cung cấp mật khẩu hợp lệ |
 | Trích xuất văn bản từ PDF (Text Extraction) | Đã triển khai | Trích xuất toàn bộ nội dung text sạch ra tệp TXT |
 | Nhận diện chữ viết OCR (Tesseract / EasyOCR) | Phụ thuộc | Tự động phát hiện nếu hệ thống có Tesseract |
@@ -104,4 +106,6 @@ Tài liệu này ghi nhận đầy đủ trạng thái các tính năng của b�
 |---|---|---|
 | Bộ điều phối hàng loạt (Universal Batch Processing) | Đã triển khai | Kéo thả nhiều tệp, theo dõi tiến trình từng tệp, thử lại tệp lỗi |
 | Xây dựng quy trình tự động (Visual Workflow Builder) | Đã triển khai | Ghép chuỗi các bước xử lý (VD: Tách nền -> Resize -> Đổi WebP) |
-| Lưu & Tải kịch bản quy trình (Workflow Presets) | Đã triển khai | Lưu trữ an toàn cục bộ dưới định dạng JSON có xác thực schema |
+| Lưu & Tải kịch bản quy trình (Workflow Presets) | Đã triển khai | Lưu cục bộ; nhập/xuất `.hpxflow.json` (mật khẩu không bao giờ được lưu) |
+| Động cơ pipeline phía Python (`pipeline:run`) | Đã triển khai (v1.5.0) | Chạy nhiều bước trên 1 tệp trong thư mục tạm, tự dọn dẹp, báo lỗi theo bước |
+| Mẫu quy trình có sẵn | Đã triển khai (v1.5.0) | Ảnh thương mại điện tử, mạng xã hội, ảnh web, chia sẻ PDF, podcast |

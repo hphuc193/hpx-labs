@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](#)
-[![Release](https://img.shields.io/badge/Version-v1.4.1-black.svg)](#)
+[![Release](https://img.shields.io/badge/Version-v1.5.0-black.svg)](#)
 
 ---
 
@@ -23,8 +23,9 @@
 - **Image Tools**: Chuyển đổi định dạng (PNG, JPG, WebP, BMP, TIFF, ICO), nén tối ưu dung lượng, tách nền AI cục bộ (`rembg`), trích xuất bảng màu, soi & xóa siêu dữ liệu EXIF, Image <-> Base64.
 
 ### 2. Công cụ PDF & Tài liệu
-- Ghép tệp PDF (Merge), tách trang (Split), sắp xếp & xoay trang trực quan.
-- Chuyển đổi qua lại Images <-> PDF, nén dung lượng PDF (PyMuPDF), đặt/gỡ mật khẩu PDF và trích xuất văn bản.
+- Ghép tệp PDF (Merge), tách trang (Split), **sắp xếp/xoay/xóa trang bằng ảnh thu nhỏ kéo thả**.
+- **Đóng dấu chữ chìm** (hỗ trợ tiếng Việt), **đánh số trang** (vị trí & định dạng tùy chọn).
+- Chuyển đổi qua lại Images <-> PDF, **nén PDF 4 mức** (nén lại ảnh nhúng, giảm tới ~50%), đặt/gỡ mật khẩu PDF và trích xuất văn bản.
 
 ### 3. Audio & Video Studio (FFmpeg & AI Speech)
 - **Audio Tools**:
@@ -36,7 +37,15 @@
 ### 4. Tiện ích Tệp tin & Lập trình viên
 - **File Utilities**: Đổi tên hàng loạt (Regex/số thứ tự/xem trước), nén & giải nén ZIP (chống Zip-Slip), tính mã băm SHA-256/SHA-512/MD5/SHA-1 theo luồng, phân tích dung lượng thư mục, tìm tệp trùng lặp (SHA-256), so sánh văn bản (Diff).
 - **Developer Tools**: JSON/YAML/CSV/SQL Formatter, JWT Decoder cục bộ, Regex Tester, Markdown & SVG Preview (đã làm sạch XSS), Base64/URL Codec, UUID v4, QR Code Generator, Color Contrast WCAG 2.1, Timestamp.
-- **Batch & Workflows**: Xử lý hàng loạt đa tệp và chuỗi tự động hóa nhiều bước.
+- **Batch & Workflows**: Xử lý hàng loạt song song (14 thao tác ảnh/PDF/video/âm thanh), dừng/thử lại tệp lỗi, xuất báo cáo CSV; trình dựng quy trình nhiều bước với mẫu có sẵn, nhập/xuất `.hpxflow.json`.
+
+### 5. Trải nghiệm & Nền tảng (v1.5.0)
+- **Bộ xử lý Python thường trực** (worker pool): tác vụ sau lần đầu chạy tức thì thay vì khởi động lại Python mỗi lần; hàng đợi, giới hạn song song và **hủy tác vụ** thực sự.
+- **Không bao giờ ghi đè tệp gốc**; tệp kết quả trùng tên được tự đổi tên / hỏi / ghi đè theo cài đặt.
+- **Thả tệp thông minh** ở trang chủ (hoặc mở tệp bằng HPX từ Explorer) → gợi ý công cụ phù hợp.
+- Trung tâm tác vụ, thông báo Windows, tiến trình trên taskbar, Command Palette điều khiển bằng bàn phím, yêu thích & công cụ gần đây.
+- Kiểm tra hệ thống thực tế (Python, FFmpeg, thư viện), dọn tệp tạm, sao lưu/khôi phục cài đặt.
+- Tìm tệp trùng lặp → chuyển vào Thùng rác (có thể khôi phục); hoàn tác đổi tên hàng loạt.
 
 ---
 

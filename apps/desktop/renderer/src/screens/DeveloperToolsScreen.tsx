@@ -20,6 +20,7 @@ import {
   Layers,
   Activity
 } from 'lucide-react';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { Button } from '../components/ui/Button';
@@ -50,6 +51,10 @@ export const DeveloperToolsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
     'json' | 'yaml' | 'csv' | 'sql' | 'jwt' | 'regex' | 'markdown' | 'svg' | 'base64' | 'uuid' | 'qr' | 'color_time' | 'contrast' | 'dataviz'
   >('json');
+
+  useNavIntent('dev', (intent) => {
+    if (intent.tab) setActiveTab(intent.tab as any);
+  });
 
   // JSON states
   const [jsonInput, setJsonInput] = useState<string>('{\n  "toolkit": "HPhuc",\n  "localFirst": true,\n  "version": 1,\n  "features": ["Image", "PDF", "Media", "DevTools"]\n}');

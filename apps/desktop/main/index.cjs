@@ -1,21 +1,68 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, safeStorage } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  ipcMain,
+  dialog,
+  shell,
+  safeStorage,
+  Notification,
+  screen
+} = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { spawn } = require('child_process');
+const { WorkerPool } = require('./workerPool.cjs');
 
 let mainWindow = null;
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 
-// Ensure Windows Taskbar uses custom App User Model ID
+// Ensure Windows Taskbar uses custom App User Model ID (required for notifications too)
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.hpxlabs.desktop');
 }
 
-// App Data and history persistence
-const appDataPath = path.join(app.getPath('userData'), 'history.json');
-const settingsPath = path.join(app.getPath('userData'), 'settings.json');
-const secretsPath = path.join(app.getPath('userData'), 'secrets.json');
+// ---------------------------------------------------------------------------
+// Single instance: a second launch (e.g. "Open with HPX labs") forwards its files
+// ---------------------------------------------------------------------------
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+}
+
+function extractFileArgs(argv) {
+  const args = app.isPackaged ? argv.slice(1) : argv.slice(2);
+  return args.filter((a) => {
+    if (!a || a.startsWith('-')) return false;
+    try {
+      return path.isAbsolute(a) && fs.statSync(a).isFile();
+    } catch (e) {
+      return false;
+    }
+  });
+}
+
+let pendingOpenFiles = extractFileArgs(process.argv);
+
+app.on('second-instance', (event, argv) => {
+  const files = extractFileArgs(argv);
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    if (files.length > 0) mainWindow.webContents.send('app:open-files', files);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Persistence helpers
+// ---------------------------------------------------------------------------
+const userData = app.getPath('userData');
+const historyPath = path.join(userData, 'history.json');
+const settingsPath = path.join(userData, 'settings.json');
+const secretsPath = path.join(userData, 'secrets.json');
+const windowStatePath = path.join(userData, 'window-state.json');
+const logFile = path.join(userData, 'renderer.log');
+const HISTORY_LIMIT = 500;
 
 function loadJson(p, fallback) {
   try {
@@ -29,18 +76,61 @@ function loadJson(p, fallback) {
 function saveJson(p, data) {
   try {
     fs.mkdirSync(path.dirname(p), { recursive: true });
-    fs.writeFileSync(p, JSON.stringify(data, null, 2), 'utf-8');
+    const tmp = `${p}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
+    fs.renameSync(tmp, p); // atomic replace: không làm hỏng tệp khi tắt máy đột ngột
   } catch (e) {}
 }
 
-let taskHistory = loadJson(appDataPath, []);
-let appSettings = loadJson(settingsPath, {
+let taskHistory = loadJson(historyPath, []);
+if (!Array.isArray(taskHistory)) taskHistory = [];
+// Tác vụ "running" còn sót lại từ lần chạy trước (ứng dụng bị tắt giữa chừng)
+taskHistory = taskHistory.map((t) =>
+  t && t.status === 'running' ? { ...t, status: 'failed', error: 'Ứng dụng đã đóng khi tác vụ đang chạy.' } : t
+);
+
+const defaultSettings = {
   theme: 'system',
   language: 'vi',
   defaultOutputDir: app.getPath('downloads'),
-  maxParallelTasks: 3,
-  overwriteAction: 'rename'
-});
+  maxParallelTasks: Math.max(1, Math.min(4, Math.floor((os.cpus()?.length || 4) / 2))),
+  overwriteAction: 'rename',
+  autoOpenFolder: true,
+  notifyOnComplete: true
+};
+let appSettings = { ...defaultSettings, ...loadJson(settingsPath, {}) };
+
+let historySaveTimer = null;
+function scheduleHistorySave() {
+  clearTimeout(historySaveTimer);
+  historySaveTimer = setTimeout(() => saveJson(historyPath, taskHistory.slice(0, HISTORY_LIMIT)), 400);
+}
+
+// Rotate renderer log if it grew too large
+try {
+  if (fs.existsSync(logFile) && fs.statSync(logFile).size > 5 * 1024 * 1024) {
+    fs.renameSync(logFile, `${logFile}.old`);
+  }
+} catch (e) {}
+
+// ---------------------------------------------------------------------------
+// Window
+// ---------------------------------------------------------------------------
+function loadWindowState() {
+  const st = loadJson(windowStatePath, null);
+  if (!st || typeof st.width !== 'number') return null;
+  const visible = screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return st.x >= a.x - 50 && st.y >= a.y - 50 && st.x < a.x + a.width && st.y < a.y + a.height;
+  });
+  return visible ? st : { width: st.width, height: st.height, isMaximized: st.isMaximized };
+}
+
+function saveWindowState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const b = mainWindow.getNormalBounds();
+  saveJson(windowStatePath, { ...b, isMaximized: mainWindow.isMaximized() });
+}
 
 function createWindow() {
   const iconPath = fs.existsSync(path.join(__dirname, '../../../icon.ico'))
@@ -49,13 +139,17 @@ function createWindow() {
     ? path.join(__dirname, '../../renderer/public/icon.ico')
     : path.join(__dirname, '../../renderer/public/icon.png');
 
+  const state = loadWindowState();
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 840,
+    width: state?.width || 1320,
+    height: state?.height || 860,
+    x: state?.x,
+    y: state?.y,
     minWidth: 1024,
     minHeight: 680,
     frame: true,
-    backgroundColor: '#0F172A',
+    show: false,
+    backgroundColor: appSettings.theme === 'light' ? '#ffffff' : '#000000',
     icon: iconPath,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
@@ -65,6 +159,9 @@ function createWindow() {
     },
     title: 'HPX labs'
   });
+
+  if (state?.isMaximized) mainWindow.maximize();
+  mainWindow.once('ready-to-show', () => mainWindow && mainWindow.show());
 
   // Restrict external links to HTTPS in OS default browser and prevent arbitrary navigation
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -90,7 +187,6 @@ function createWindow() {
     }
   });
 
-  const logFile = path.join(app.getPath('userData'), 'renderer.log');
   mainWindow.webContents.on('console-message', (event, ...args) => {
     let logLine = '';
     if (typeof args[0] === 'object' && args[0] !== null && args[0].message) {
@@ -104,16 +200,14 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
-    const failLine = `[DID FAIL LOAD] ${errorCode}: ${errorDescription} at ${validatedURL}\n`;
     try {
-      fs.appendFileSync(logFile, failLine);
+      fs.appendFileSync(logFile, `[DID FAIL LOAD] ${errorCode}: ${errorDescription} at ${validatedURL}\n`);
     } catch (e) {}
   });
 
   mainWindow.webContents.on('render-process-gone', (event, details) => {
-    const crashLine = `[RENDER CRASH] ${JSON.stringify(details)}\n`;
     try {
-      fs.appendFileSync(logFile, crashLine);
+      fs.appendFileSync(logFile, `[RENDER CRASH] ${JSON.stringify(details)}\n`);
     } catch (e) {}
   });
 
@@ -128,19 +222,22 @@ function createWindow() {
     }
   }
 
+  mainWindow.on('close', saveWindowState);
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
 
-app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
-  createWindow();
+if (gotLock) {
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
+    createWindow();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
   });
-});
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -148,7 +245,327 @@ app.on('window-all-closed', () => {
   }
 });
 
-// IPC Handler: File Picker
+app.on('before-quit', () => {
+  clearTimeout(historySaveTimer);
+  saveJson(historyPath, taskHistory.slice(0, HISTORY_LIMIT));
+  workerPool.dispose();
+});
+
+function send(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Python worker pool & task orchestration
+// ---------------------------------------------------------------------------
+function resolveWorkerCommand() {
+  const bundledWorkerExe = app.isPackaged
+    ? path.join(process.resourcesPath, 'worker', 'worker.exe')
+    : path.resolve(__dirname, '../../../build/worker/worker.exe');
+  const bundledBinDir = app.isPackaged
+    ? path.join(process.resourcesPath, 'bin')
+    : path.resolve(__dirname, '../../../build/bin');
+  const pythonScript = path.resolve(__dirname, '../../../services/python_worker/worker.py');
+
+  const useBundledWorker = app.isPackaged && fs.existsSync(bundledWorkerExe);
+  const hasBin = fs.existsSync(bundledBinDir);
+  return {
+    cmd: useBundledWorker ? bundledWorkerExe : process.env.HPX_PYTHON || 'python',
+    args: useBundledWorker ? ['--serve'] : [pythonScript, '--serve'],
+    env: {
+      ...process.env,
+      PATH: `${hasBin ? bundledBinDir + path.delimiter : ''}${process.env.PATH || ''}`,
+      HPX_BIN_DIR: hasBin ? bundledBinDir : process.env.HPX_BIN_DIR || '',
+      PYTHONUTF8: '1',
+      PYTHONIOENCODING: 'utf-8',
+      PYTHONUNBUFFERED: '1'
+    }
+  };
+}
+
+const workerPool = new WorkerPool({
+  resolveCommand: resolveWorkerCommand,
+  getMaxParallel: () => appSettings.maxParallelTasks || 2
+});
+
+/** Active (queued/running) tasks shown in the renderer Task Center */
+const activeTasks = new Map();
+
+function activeSnapshot() {
+  return Array.from(activeTasks.values()).sort((a, b) => a.startTime - b.startTime);
+}
+
+function updateTaskbarProgress() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const list = activeSnapshot();
+  if (list.length === 0) {
+    mainWindow.setProgressBar(-1);
+    return;
+  }
+  const running = list.filter((t) => t.status === 'running');
+  const avg = running.length ? running.reduce((s, t) => s + (t.progress || 0), 0) / running.length : 0;
+  mainWindow.setProgressBar(avg > 0 ? Math.min(0.99, avg / 100) : 2, { mode: avg > 0 ? 'normal' : 'indeterminate' });
+}
+
+let activeBroadcastTimer = null;
+function broadcastActive() {
+  if (activeBroadcastTimer) return;
+  activeBroadcastTimer = setTimeout(() => {
+    activeBroadcastTimer = null;
+    send('task:active', activeSnapshot());
+    updateTaskbarProgress();
+  }, 80);
+}
+
+workerPool.on('started', (task) => {
+  const rec = activeTasks.get(task.id);
+  if (rec) {
+    rec.status = 'running';
+    rec.startedAt = Date.now();
+    broadcastActive();
+  }
+});
+
+workerPool.on('progress', (task) => {
+  const rec = activeTasks.get(task.id);
+  if (rec) {
+    rec.progress = task.progress;
+    rec.message = task.message;
+    broadcastActive();
+  }
+  // Legacy channel used by existing screens (Audio transcription progress, etc.)
+  send('task:progress', { taskId: task.id, action: task.action, progress: task.progress, message: task.message });
+});
+
+const sanitizeForHistory = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  const res = Array.isArray(obj) ? [] : {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (/(api[_-]?key|password|token|secret)/i.test(k)) {
+      res[k] = v ? '***REDACTED***' : '';
+    } else if (typeof v === 'string' && v.length > 500) {
+      res[k] = v.startsWith('data:image')
+        ? `[Base64 Image: ${(v.length / 1024).toFixed(1)} KB]`
+        : v.substring(0, 80) + `... [${(v.length / 1024).toFixed(1)} KB]`;
+    } else if (v && typeof v === 'object') {
+      res[k] = sanitizeForHistory(v);
+    } else {
+      res[k] = v;
+    }
+  }
+  return res;
+};
+
+function collectOutputFiles(data) {
+  const out = [];
+  if (!data || typeof data !== 'object') return out;
+  if (typeof data.output_path === 'string') out.push(data.output_path);
+  if (Array.isArray(data.output_files)) out.push(...data.output_files.filter((f) => typeof f === 'string'));
+  if (typeof data.extract_dir === 'string') out.push(data.extract_dir);
+  return out.slice(0, 50);
+}
+
+function uniquePath(p) {
+  if (!fs.existsSync(p)) return p;
+  const dir = path.dirname(p);
+  const ext = path.extname(p);
+  const base = path.basename(p, ext);
+  for (let n = 1; n < 10000; n++) {
+    const candidate = path.join(dir, `${base} (${n})${ext}`);
+    if (!fs.existsSync(candidate)) return candidate;
+  }
+  return path.join(dir, `${base}_${Date.now()}${ext}`);
+}
+
+const INPUT_KEYS = ['input_path', 'source_path', 'reference_path', 'zip_path'];
+const INPUT_ARRAY_KEYS = ['file_list', 'image_paths', 'items'];
+
+/**
+ * Bảo vệ tệp người dùng: không bao giờ ghi đè tệp nguồn; áp dụng chính sách
+ * overwriteAction (rename | ask | overwrite) khi tệp đầu ra đã tồn tại.
+ */
+async function protectOutputPath(action, params) {
+  if (!params || typeof params !== 'object') return { params };
+  if (action === 'pipeline:run') {
+    return { params: { ...params, overwrite: appSettings.overwriteAction === 'overwrite' } };
+  }
+  const out = params.output_path;
+  if (typeof out !== 'string' || !out) return { params };
+
+  const norm = (p) => path.resolve(p).toLowerCase();
+  const inputs = new Set();
+  for (const k of INPUT_KEYS) if (typeof params[k] === 'string') inputs.add(norm(params[k]));
+  for (const k of INPUT_ARRAY_KEYS) if (Array.isArray(params[k])) params[k].forEach((p) => typeof p === 'string' && inputs.add(norm(p)));
+
+  if (inputs.has(norm(out))) {
+    return { params: { ...params, output_path: uniquePath(out) } };
+  }
+  if (!fs.existsSync(out)) return { params };
+
+  const policy = appSettings.overwriteAction || 'rename';
+  if (policy === 'overwrite') return { params };
+  if (policy === 'ask' && mainWindow) {
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'question',
+      title: 'Tệp đã tồn tại',
+      message: `"${path.basename(out)}" đã tồn tại trong thư mục đích.`,
+      detail: 'Bạn muốn giữ cả hai (tự đổi tên tệp mới), ghi đè tệp cũ, hay hủy tác vụ?',
+      buttons: ['Giữ cả hai', 'Ghi đè', 'Hủy'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true
+    });
+    if (response === 2) return { params, cancelled: true };
+    if (response === 1) return { params };
+  }
+  return { params: { ...params, output_path: uniquePath(out) } };
+}
+
+function pushHistory(record) {
+  const idx = taskHistory.findIndex((t) => t.id === record.id);
+  if (idx >= 0) taskHistory[idx] = record;
+  else taskHistory.unshift(record);
+  if (taskHistory.length > HISTORY_LIMIT) taskHistory.length = HISTORY_LIMIT;
+  scheduleHistorySave();
+  send('history:update', record);
+}
+
+function maybeNotify(record) {
+  if (!appSettings.notifyOnComplete || !Notification.isSupported()) return;
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isFocused()) return;
+  if ((record.durationMs || 0) < 8000 || record.status === 'cancelled') return;
+  const ok = record.status === 'succeeded';
+  const n = new Notification({
+    title: ok ? 'HPX labs — Hoàn tất' : 'HPX labs — Tác vụ lỗi',
+    body: `${record.label || record.action}${ok ? '' : `: ${String(record.error || '').slice(0, 120)}`}`,
+    silent: false
+  });
+  n.on('click', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+  n.show();
+}
+
+let taskCounter = 0;
+ipcMain.handle('task:execute', async (event, payload) => {
+  const { action, label } = payload || {};
+  if (typeof action !== 'string' || !/^[a-z_]+:[a-z0-9_]+$/i.test(action)) {
+    return { success: false, error: 'Hành động không hợp lệ.' };
+  }
+  const taskId =
+    typeof payload.taskId === 'string' && /^[\w-]{4,64}$/.test(payload.taskId)
+      ? payload.taskId
+      : `task_${Date.now().toString(36)}_${(++taskCounter).toString(36)}`;
+
+  const guarded = await protectOutputPath(action, payload.params || {});
+  const startTime = Date.now();
+  const record = {
+    id: taskId,
+    action,
+    label: typeof label === 'string' ? label.slice(0, 120) : undefined,
+    params: sanitizeForHistory(guarded.params),
+    status: 'running',
+    startTime
+  };
+
+  if (guarded.cancelled) {
+    pushHistory({ ...record, status: 'cancelled', endTime: Date.now(), durationMs: 0, error: 'Người dùng đã hủy (tệp đã tồn tại).' });
+    return { success: false, cancelled: true, error: 'Đã hủy: tệp đầu ra đã tồn tại.', id: taskId };
+  }
+
+  // Lightweight/system calls are not recorded in history
+  const silent = action === 'system:diagnostics' || action === 'pdf:thumbnails' || action.endsWith(':info') || payload.silent === true;
+
+  activeTasks.set(taskId, {
+    id: taskId,
+    action,
+    label: record.label,
+    status: 'queued',
+    progress: 0,
+    message: '',
+    startTime,
+    silent
+  });
+  broadcastActive();
+
+  const res = await workerPool.submit(taskId, action, guarded.params);
+
+  activeTasks.delete(taskId);
+  broadcastActive();
+
+  record.endTime = Date.now();
+  record.durationMs = record.endTime - startTime;
+  record.status = res.success ? 'succeeded' : res.cancelled ? 'cancelled' : 'failed';
+  if (!res.success) record.error = res.error;
+  const outputs = collectOutputFiles(res.data);
+  if (outputs.length) record.outputFiles = outputs;
+  if (res.data && typeof res.data === 'object') {
+    const d = res.data;
+    if (typeof d.input_size === 'number') record.inputSize = d.input_size;
+    if (typeof d.output_size === 'number') record.outputSize = d.output_size;
+  }
+
+  if (!silent) {
+    pushHistory(record);
+    maybeNotify(record);
+  }
+  return { ...res, id: taskId };
+});
+
+ipcMain.handle('task:cancel', (event, taskId) => {
+  if (typeof taskId !== 'string') return false;
+  return workerPool.cancel(taskId);
+});
+
+ipcMain.handle('task:cancel_all', () => {
+  workerPool.cancelAll();
+  return true;
+});
+
+ipcMain.handle('task:get_active', () => activeSnapshot());
+ipcMain.handle('task:pool_stats', () => workerPool.stats());
+
+// ---------------------------------------------------------------------------
+// History & Settings
+// ---------------------------------------------------------------------------
+ipcMain.handle('task:get_history', () => taskHistory);
+ipcMain.handle('task:clear_history', () => {
+  taskHistory = [];
+  saveJson(historyPath, []);
+  return true;
+});
+ipcMain.handle('task:delete_history', (event, id) => {
+  const before = taskHistory.length;
+  taskHistory = taskHistory.filter((t) => t.id !== id);
+  scheduleHistorySave();
+  return taskHistory.length !== before;
+});
+
+ipcMain.handle('settings:get', () => appSettings);
+ipcMain.handle('settings:save', (event, newSettings) => {
+  if (!newSettings || typeof newSettings !== 'object') return appSettings;
+  const allowed = ['theme', 'language', 'defaultOutputDir', 'maxParallelTasks', 'overwriteAction', 'autoOpenFolder', 'notifyOnComplete', 'favorites', 'recentTools', 'zoomToCursor', 'snapToGrid'];
+  const clean = {};
+  for (const k of allowed) if (k in newSettings) clean[k] = newSettings[k];
+  if ('maxParallelTasks' in clean) clean.maxParallelTasks = Math.max(1, Math.min(8, Number(clean.maxParallelTasks) || 1));
+  appSettings = { ...appSettings, ...clean };
+  saveJson(settingsPath, appSettings);
+  return appSettings;
+});
+ipcMain.handle('settings:reset', () => {
+  appSettings = { ...defaultSettings };
+  saveJson(settingsPath, appSettings);
+  return appSettings;
+});
+
+// ---------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------
 ipcMain.handle('file:pick', async (event, options) => {
   const result = await dialog.showOpenDialog(mainWindow, {
     title: options?.title || 'Chọn tệp tin',
@@ -158,174 +575,138 @@ ipcMain.handle('file:pick', async (event, options) => {
   return result;
 });
 
-// IPC Handler: Open Folder / Reveal in File Explorer
+ipcMain.handle('file:save_dialog', async (event, options) => {
+  return dialog.showSaveDialog(mainWindow, {
+    title: options?.title || 'Lưu tệp',
+    defaultPath: options?.defaultPath,
+    filters: options?.filters || []
+  });
+});
+
 ipcMain.handle('file:reveal', async (event, filePath) => {
-  if (fs.existsSync(filePath)) {
+  if (typeof filePath === 'string' && fs.existsSync(filePath)) {
     shell.showItemInFolder(filePath);
     return true;
   }
   return false;
 });
 
-// IPC Handler: Execute Task via Python Worker
-ipcMain.handle('task:execute', async (event, payload) => {
-  const { action, params } = payload;
-  const taskId = 'task_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-  
-  const startTime = Date.now();
+ipcMain.handle('file:open', async (event, filePath) => {
+  if (typeof filePath === 'string' && fs.existsSync(filePath)) {
+    const err = await shell.openPath(filePath);
+    return !err;
+  }
+  return false;
+});
 
-  const sanitizeForHistory = (obj) => {
-    if (!obj || typeof obj !== 'object') return obj;
-    const res = Array.isArray(obj) ? [] : {};
-    for (const [k, v] of Object.entries(obj)) {
-      if (/(api[_-]?key|password|token|secret)/i.test(k)) {
-        res[k] = v ? '***REDACTED***' : '';
-      } else if (typeof v === 'string' && v.length > 500) {
-        if (v.startsWith('data:image')) {
-          res[k] = `[Base64 Image: ${(v.length / 1024).toFixed(1)} KB]`;
-        } else {
-          res[k] = v.substring(0, 80) + `... [${(v.length / 1024).toFixed(1)} KB]`;
-        }
-      } else if (v && typeof v === 'object') {
-        res[k] = sanitizeForHistory(v);
-      } else {
-        res[k] = v;
-      }
-    }
-    return res;
-  };
-
-  const taskRecord = {
-    id: taskId,
-    action,
-    params: sanitizeForHistory(params),
-    status: 'running',
-    startTime
-  };
-
-  return new Promise((resolve) => {
-    const reqJson = JSON.stringify({ id: taskId, action, params });
-
-    // Resolve bundled binaries (PyInstaller worker & bundled FFmpeg) when packaged
-    const bundledWorkerExe = app.isPackaged
-      ? path.join(process.resourcesPath, 'worker', 'worker.exe')
-      : path.resolve(__dirname, '../../../build/worker/worker.exe');
-    const bundledBinDir = app.isPackaged
-      ? path.join(process.resourcesPath, 'bin')
-      : path.resolve(__dirname, '../../../build/bin');
-    const pythonScript = path.resolve(__dirname, '../../../services/python_worker/worker.py');
-
-    const useBundledWorker = app.isPackaged && fs.existsSync(bundledWorkerExe);
-    const execCmd = useBundledWorker ? bundledWorkerExe : 'python';
-    const execArgs = useBundledWorker ? ['--stdin'] : [pythonScript, '--stdin'];
-
-    const extraPath = fs.existsSync(bundledBinDir) ? `${bundledBinDir}${path.delimiter}` : '';
-    const proc = spawn(execCmd, execArgs, {
-      windowsHide: true,
-      env: {
-        ...process.env,
-        PATH: `${extraPath}${process.env.PATH || ''}`,
-        HPX_BIN_DIR: fs.existsSync(bundledBinDir) ? bundledBinDir : (process.env.HPX_BIN_DIR || ''),
-        PYTHONUTF8: '1',
-        PYTHONIOENCODING: 'utf-8'
-      }
-    });
-
+ipcMain.handle('file:stat', (event, paths) => {
+  if (!Array.isArray(paths)) return [];
+  return paths.slice(0, 2000).map((p) => {
     try {
-      proc.stdin.write(reqJson + '\n', 'utf-8');
-      proc.stdin.end();
-    } catch (e) {}
-
-    let stdout = '';
-    let stderr = '';
-    let lineBuffer = '';
-
-    proc.stdout.setEncoding('utf-8');
-    proc.stderr.setEncoding('utf-8');
-
-    proc.stdout.on('data', (d) => {
-      stdout += d;
-      lineBuffer += d;
-      const lines = lineBuffer.split('\n');
-      lineBuffer = lines.pop(); // keep last incomplete line
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('PROGRESS:')) {
-          try {
-            const prog = JSON.parse(trimmed.substring(9));
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('task:progress', {
-                taskId,
-                action,
-                progress: prog.progress,
-                message: prog.message
-              });
-            }
-          } catch (e) {}
-        }
-      }
-    });
-    proc.stderr.on('data', (d) => { stderr += d; });
-
-    proc.on('close', (code) => {
-      taskRecord.endTime = Date.now();
-      taskRecord.durationMs = taskRecord.endTime - startTime;
-
-      if (code !== 0) {
-        taskRecord.status = 'failed';
-        taskRecord.error = stderr || `Lỗi thực thi (Code ${code})`;
-        taskHistory.unshift(taskRecord);
-        saveJson(appDataPath, taskHistory.slice(0, 300));
-        return resolve({ success: false, error: taskRecord.error, id: taskId });
-      }
-
-      try {
-        const lines = stdout.trim().split('\n').filter(l => !l.trim().startsWith('PROGRESS:'));
-        const lastLine = lines[lines.length - 1];
-        const res = JSON.parse(lastLine);
-
-        taskRecord.status = res.success ? 'succeeded' : 'failed';
-        if (!res.success) taskRecord.error = res.error;
-        if (res.data?.output_path) taskRecord.outputFiles = [res.data.output_path];
-
-        taskHistory.unshift(taskRecord);
-        saveJson(appDataPath, taskHistory.slice(0, 300));
-        resolve(res);
-      } catch (e) {
-        taskRecord.status = 'failed';
-        taskRecord.error = `Lỗi JSON: ${e.message}. Raw: ${stdout}`;
-        taskHistory.unshift(taskRecord);
-        saveJson(appDataPath, taskHistory.slice(0, 300));
-        resolve({ success: false, error: taskRecord.error, id: taskId });
-      }
-    });
-
-    proc.on('error', (err) => {
-      taskRecord.status = 'failed';
-      taskRecord.error = err.message;
-      taskHistory.unshift(taskRecord);
-      saveJson(appDataPath, taskHistory.slice(0, 300));
-      resolve({ success: false, error: err.message, id: taskId });
-    });
+      const st = fs.statSync(p);
+      return { path: p, exists: true, size: st.size, isDirectory: st.isDirectory(), mtime: st.mtimeMs };
+    } catch (e) {
+      return { path: p, exists: false };
+    }
   });
 });
 
-// IPC Handler: History & Settings
-ipcMain.handle('task:get_history', () => taskHistory);
-ipcMain.handle('task:clear_history', () => {
-  taskHistory = [];
-  saveJson(appDataPath, []);
+// Move files to the OS Recycle Bin (recoverable) — never hard-deletes
+ipcMain.handle('file:trash', async (event, paths) => {
+  if (!Array.isArray(paths)) return { trashed: [], failed: [] };
+  const trashed = [];
+  const failed = [];
+  for (const p of paths.slice(0, 5000)) {
+    if (typeof p !== 'string' || !path.isAbsolute(p) || !fs.existsSync(p)) {
+      failed.push({ path: p, error: 'Không tồn tại' });
+      continue;
+    }
+    try {
+      await shell.trashItem(p);
+      trashed.push(p);
+    } catch (e) {
+      failed.push({ path: p, error: e.message });
+    }
+  }
+  return { trashed, failed };
+});
+
+// ---------------------------------------------------------------------------
+// App info, maintenance & launch files
+// ---------------------------------------------------------------------------
+ipcMain.handle('app:get_paths', () => ({
+  downloads: app.getPath('downloads'),
+  defaultOutputDir: appSettings.defaultOutputDir || app.getPath('downloads'),
+  temp: os.tmpdir(),
+  userData
+}));
+
+ipcMain.handle('app:get_info', () => ({
+  version: app.getVersion(),
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  node: process.versions.node,
+  platform: process.platform,
+  arch: process.arch,
+  osRelease: os.release(),
+  cpus: os.cpus()?.length || 0,
+  totalMemGb: Math.round((os.totalmem() / 1024 ** 3) * 10) / 10,
+  isPackaged: app.isPackaged,
+  userData
+}));
+
+ipcMain.handle('app:get_pending_files', () => {
+  const files = pendingOpenFiles;
+  pendingOpenFiles = [];
+  return files;
+});
+
+function dirSize(p) {
+  let total = 0;
+  try {
+    const st = fs.lstatSync(p);
+    if (!st.isDirectory()) return st.size;
+    for (const name of fs.readdirSync(p)) total += dirSize(path.join(p, name));
+  } catch (e) {}
+  return total;
+}
+
+ipcMain.handle('app:clean_temp', () => {
+  const tmp = os.tmpdir();
+  let removed = 0;
+  let freedBytes = 0;
+  try {
+    for (const name of fs.readdirSync(tmp)) {
+      if (!/^hpx[_-]/i.test(name)) continue;
+      const full = path.join(tmp, name);
+      try {
+        const size = dirSize(full);
+        fs.rmSync(full, { recursive: true, force: true });
+        removed++;
+        freedBytes += size;
+      } catch (e) {}
+    }
+  } catch (e) {}
+  for (const f of [`${logFile}.old`]) {
+    try {
+      if (fs.existsSync(f)) {
+        freedBytes += fs.statSync(f).size;
+        fs.rmSync(f, { force: true });
+        removed++;
+      }
+    } catch (e) {}
+  }
+  return { removed, freedBytes };
+});
+
+ipcMain.handle('app:open_logs', () => {
+  shell.openPath(userData);
   return true;
 });
 
-ipcMain.handle('settings:get', () => appSettings);
-ipcMain.handle('settings:save', (event, newSettings) => {
-  appSettings = { ...appSettings, ...newSettings };
-  saveJson(settingsPath, appSettings);
-  return appSettings;
-});
-
-// IPC Handler: Native Batch Rename Preview & Execute
+// ---------------------------------------------------------------------------
+// Native Batch Rename Preview & Execute
+// ---------------------------------------------------------------------------
 ipcMain.handle('batch:rename_preview', async (event, { filePaths, rule }) => {
   const generatedNames = new Set();
   const previews = filePaths.map((fp, index) => {
@@ -358,12 +739,17 @@ ipcMain.handle('batch:rename_preview', async (event, { filePaths, rule }) => {
       }
     }
 
+    // Strip characters Windows does not allow in file names
+    base = base.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_');
+
     const targetExt = rule.newExtension ? (rule.newExtension.startsWith('.') ? rule.newExtension : '.' + rule.newExtension) : ext;
     const finalNewName = base + targetExt;
     const newPath = path.join(dir, finalNewName);
 
     let conflict;
-    if (generatedNames.has(newPath.toLowerCase())) {
+    if (!base.trim()) {
+      conflict = 'Tên mới rỗng';
+    } else if (generatedNames.has(newPath.toLowerCase())) {
       conflict = 'Trùng tên trong hàng đợi';
     } else if (newPath.toLowerCase() !== fp.toLowerCase() && fs.existsSync(newPath)) {
       conflict = 'Tệp đã tồn tại';
@@ -383,10 +769,12 @@ ipcMain.handle('batch:rename_preview', async (event, { filePaths, rule }) => {
   return previews;
 });
 
+let lastRenameUndo = [];
 ipcMain.handle('batch:rename_execute', async (event, previews) => {
   let succeeded = 0;
   let failed = 0;
   const errors = [];
+  const undo = [];
 
   for (const item of previews) {
     if (!item.isChanged) continue;
@@ -397,17 +785,37 @@ ipcMain.handle('batch:rename_execute', async (event, previews) => {
     }
     try {
       fs.renameSync(item.originalPath, item.newPath);
+      undo.push({ from: item.newPath, to: item.originalPath });
       succeeded++;
     } catch (e) {
       failed++;
       errors.push(`Lỗi đổi tên ${item.originalName}: ${e.message}`);
     }
   }
-
-  return { succeeded, failed, errors };
+  lastRenameUndo = undo;
+  return { succeeded, failed, errors, canUndo: undo.length > 0 };
 });
 
-// IPC Handler: Encrypted Secret Storage (OS Keyring / DPAPI via safeStorage)
+// Undo the most recent batch rename
+ipcMain.handle('batch:rename_undo', async () => {
+  let restored = 0;
+  const errors = [];
+  for (const u of lastRenameUndo.slice().reverse()) {
+    try {
+      if (fs.existsSync(u.to)) throw new Error('tên gốc đã bị chiếm');
+      fs.renameSync(u.from, u.to);
+      restored++;
+    } catch (e) {
+      errors.push(`${path.basename(u.from)}: ${e.message}`);
+    }
+  }
+  lastRenameUndo = [];
+  return { restored, errors };
+});
+
+// ---------------------------------------------------------------------------
+// Encrypted Secret Storage (OS Keyring / DPAPI via safeStorage)
+// ---------------------------------------------------------------------------
 ipcMain.handle('secrets:get', (event, key) => {
   if (typeof key !== 'string' || !/^[a-zA-Z0-9_.-]+$/.test(key)) return '';
   try {
@@ -454,15 +862,9 @@ ipcMain.handle('secrets:delete', (event, key) => {
   }
 });
 
-// IPC Handler: Standard Runtime Paths
-ipcMain.handle('app:get_paths', () => ({
-  downloads: app.getPath('downloads'),
-  defaultOutputDir: appSettings.defaultOutputDir || app.getPath('downloads'),
-  temp: os.tmpdir(),
-  userData: app.getPath('userData')
-}));
-
-// IPC Handler: Developer utilities (JWT, diff, etc.)
+// ---------------------------------------------------------------------------
+// Developer utilities
+// ---------------------------------------------------------------------------
 ipcMain.handle('dev:jwt_decode', (event, token) => {
   if (typeof token !== 'string') return { success: false, error: 'JWT không hợp lệ' };
   try {

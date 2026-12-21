@@ -1,5 +1,30 @@
 # Nhật Ký Thay Đổi (Changelog)
 
+## [1.5.0] - 2026-12-22
+### Nền tảng & hiệu năng
+- Bộ xử lý Python thường trực (`apps/desktop/main/workerPool.cjs`, `worker.py --serve`, giao thức JSON-lines): bỏ chi phí khởi động ~3 giây mỗi tác vụ; hàng đợi, giới hạn song song theo Cài đặt, hủy tác vụ (kết thúc cả cây tiến trình FFmpeg), tự tắt khi rảnh.
+- Tiến trình đẩy theo sự kiện (`task:active`, `history:update`) thay cho polling 3 giây; tiến trình trên taskbar; thông báo Windows khi tác vụ dài hoàn tất.
+- Bảo vệ tệp: không bao giờ ghi đè tệp đầu vào; chính sách tệp kết quả trùng tên (tự đổi tên / hỏi / ghi đè).
+- Chỉ một cửa sổ ứng dụng (mở tệp từ Explorer sẽ chuyển vào cửa sổ đang chạy), lưu vị trí/kích thước cửa sổ, ghi lịch sử nguyên tử, xoay vòng log.
+- Sửa kéo thả tệp (Electron 41 đã bỏ `File.path` → dùng `webUtils.getPathForFile`).
+
+### Tính năng mới
+- PDF: sắp xếp/xoay/xóa trang bằng ảnh thu nhỏ kéo thả; đóng dấu chữ chìm (Unicode, font được subset); đánh số trang; gỡ mật khẩu; nén 4 mức có nén lại ảnh nhúng.
+- Xử lý hàng loạt: 14 thao tác, chạy song song, dừng, thử lại tệp lỗi, xuất báo cáo CSV.
+- Quy trình tự động: động cơ pipeline Python (`pipeline:run`) với thư mục tạm tự dọn, 5 mẫu có sẵn, trình soạn bước có tham số, nhập/xuất `.hpxflow.json`.
+- Trang chủ: Thả tệp thông minh gợi ý công cụ, thống kê, yêu thích, công cụ gần đây, mục "Mới".
+- Lịch sử: tìm kiếm, lọc trạng thái/nhóm, xem chi tiết, xóa từng mục, xuất CSV.
+- Cài đặt: kiểm tra hệ thống thực tế (`system:diagnostics`), dọn tệp tạm, xuất/nhập/khôi phục cài đặt, thông báo, mức song song.
+- Tiện ích tệp: chuyển tệp trùng lặp vào Thùng rác (luôn giữ ít nhất 1 bản/nhóm), hoàn tác đổi tên hàng loạt.
+
+### Giao diện & trải nghiệm
+- Trung tâm tác vụ trên thanh tiêu đề (xem/hủy tác vụ đang chạy), Command Palette điều hướng bằng bàn phím, phím tắt Ctrl+1..9 / Ctrl+H / Ctrl+,.
+- Toast thông báo, ErrorBoundary cho từng màn hình, khung chờ (skeleton), focus-visible, liên kết bỏ qua tới nội dung, tôn trọng "giảm chuyển động".
+- Bổ sung ~200 chuỗi dịch Việt/Anh.
+
+### Kiểm thử
+- `tests/unit/test_v150_features.py`: PDF organize/watermark/đánh số/thu nhỏ/nén, pipeline, diagnostics, giao thức worker thường trực.
+
 ## [1.2.0] - 2026-10-23
 ### Nâng Cấp Toàn Diện Bộ Ba Không Gian Sáng Tạo Chuyên Nghiệp (Image, Video & Diagram Studios)
 - **Nền Tảng Tương Tác Dùng Chung (Shared Interaction Foundation)**:

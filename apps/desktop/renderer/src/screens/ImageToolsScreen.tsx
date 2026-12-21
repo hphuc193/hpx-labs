@@ -19,6 +19,7 @@ import { FileDropZone } from '../components/FileDropZone';
 import { OutputConfig, OutputSettings } from '../components/OutputConfig';
 import { ResultCard } from '../components/ResultCard';
 import { InteractiveEyedropper } from '../components/InteractiveEyedropper';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 
@@ -28,6 +29,11 @@ export const ImageToolsScreen: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<string>('convert');
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
+
+  useNavIntent('image', (intent) => {
+    if (intent.tab) setActiveTab(intent.tab as any);
+    if (intent.files?.length) setSelectedFiles(intent.files);
+  });
   const selectedFile = selectedFiles[0] || '';
 
   // Output config state

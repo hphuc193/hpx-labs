@@ -33,20 +33,53 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fil
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-from services.image_processing import image_ops
-from services.pdf_processing import pdf_ops
-from services.media_processing import ffmpeg_ops, audio_ops
-from services.file_utilities import file_ops
-from services.developer_tools import dev_ops
+import importlib
+
+
+class _LazyModule:
+    """Import module chỉ khi được dùng lần đầu: worker khởi động nhanh, tác vụ nhẹ không phải chờ OpenCV/pydub."""
+
+    def __init__(self, name: str):
+        self._name = name
+        self._mod = None
+
+    def __getattr__(self, attr):
+        if self._mod is None:
+            self._mod = importlib.import_module(self._name)
+        return getattr(self._mod, attr)
+
+
+image_ops = _LazyModule("services.image_processing.image_ops")
+pdf_ops = _LazyModule("services.pdf_processing.pdf_ops")
+ffmpeg_ops = _LazyModule("services.media_processing.ffmpeg_ops")
+audio_ops = _LazyModule("services.media_processing.audio_ops")
+file_ops = _LazyModule("services.file_utilities.file_ops")
+dev_ops = _LazyModule("services.developer_tools.dev_ops")
+pipeline = _LazyModule("services.automation.pipeline")
+diagnostics = _LazyModule("services.system.diagnostics")
+
+# Kênh giao thức: mọi thông điệp JSON gửi về Electron đi qua đây.
+# Ở chế độ phục vụ (serve), sys.stdout bị chuyển sang stderr để thư viện bên thứ ba
+# in ra màn hình không làm hỏng giao thức JSON-lines.
+_PROTOCOL_OUT = sys.stdout
+
+
+def _emit(line: str) -> None:
+    try:
+        _PROTOCOL_OUT.write(line + "\n")
+        _PROTOCOL_OUT.flush()
+    except Exception:
+        pass
+
 
 def report_progress(percent: int, message: str):
-    """Outputs progress update line to stdout in JSON format."""
+    """Outputs progress update line to the protocol channel in JSON format."""
     try:
         data = {
             "progress": max(0, min(100, int(percent))),
             "message": str(message)
         }
-        print(f"PROGRESS:{json.dumps(data, ensure_ascii=False)}", flush=True)
+        _emit(f"PROGRESS:{json.dumps(data, ensure_ascii=False)}")
     except Exception:
         pass
 
@@ -54,14 +87,19 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
     # 1. System & Health
     if action == "ping":
         return {"pong": True, "python_version": sys.version}
-    elif action == "system:info":
-        return {
-            "python_version": sys.version,
-            "rembg_installed": True,
-            "ffmpeg_available": True,
-            "pypdf_installed": True,
-            "pymupdf_installed": True
-        }
+    elif action in ("system:info", "system:diagnostics"):
+        return diagnostics.run_diagnostics()
+
+    # 1.5 Automation pipeline (Workflow & Batch)
+    elif action == "pipeline:run":
+        return pipeline.run_pipeline(
+            params["input_path"],
+            params.get("steps", []),
+            params.get("output_dir"),
+            params.get("output_stem"),
+            bool(params.get("overwrite", False)),
+            progress=report_progress
+        )
 
     # 2. Image Tools
     elif action == "image:info":
@@ -154,12 +192,38 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
         return pdf_ops.rotate_and_organize_pdf(
             params["input_path"],
             params["output_path"],
-            params.get("page_actions", [])
+            params.get("page_actions", []),
+            params.get("page_order")
         )
     elif action == "pdf:compress":
         return pdf_ops.compress_pdf(
             params["input_path"],
-            params["output_path"]
+            params["output_path"],
+            params.get("level", "balanced")
+        )
+    elif action == "pdf:thumbnails":
+        return pdf_ops.render_thumbnails(
+            params["input_path"],
+            int(params.get("max_size", 220))
+        )
+    elif action == "pdf:watermark":
+        return pdf_ops.watermark_pdf(
+            params["input_path"],
+            params["output_path"],
+            params.get("text", ""),
+            float(params.get("opacity", 0.18)),
+            int(params.get("font_size", 48)),
+            params.get("color", "#808080"),
+            int(params.get("rotate", 45))
+        )
+    elif action == "pdf:page_numbers":
+        return pdf_ops.add_page_numbers(
+            params["input_path"],
+            params["output_path"],
+            params.get("position", "bottom-center"),
+            params.get("format", "{n} / {total}"),
+            int(params.get("font_size", 10)),
+            int(params.get("start_number", 1))
         )
     elif action == "pdf:images_to_pdf":
         return pdf_ops.images_to_pdf(
@@ -383,17 +447,42 @@ def _run_single_request(req: Dict[str, Any]):
     task_id = req.get("id", "cli")
     try:
         action = req.get("action")
-        params = req.get("params", {})
+        params = req.get("params", {}) or {}
         res = handle_action(action, params)
-        print(json.dumps({"type": "result", "id": task_id, "success": True, "data": res}, ensure_ascii=False), flush=True)
+        _emit(json.dumps({"type": "result", "id": task_id, "success": True, "data": res}, ensure_ascii=False))
     except Exception as e:
-        print(json.dumps({
+        _emit(json.dumps({
             "type": "result",
             "id": task_id,
             "success": False,
             "error": str(e),
             "details": traceback.format_exc()
-        }, ensure_ascii=False), flush=True)
+        }, ensure_ascii=False))
+
+
+def _serve_forever():
+    """
+    Chế độ worker bền vững: đọc từng dòng JSON từ stdin, xử lý tuần tự, trả kết quả
+    JSON-lines. Electron giữ tiến trình sống giữa các tác vụ để tránh chi phí khởi động.
+    """
+    sys.stdout = sys.stderr  # bảo vệ kênh giao thức khỏi print() của thư viện
+    _emit(json.dumps({"type": "ready", "pid": os.getpid()}))
+    while True:
+        line = sys.stdin.readline()
+        if not line:
+            break  # stdin đóng: Electron yêu cầu dừng
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            req = json.loads(line)
+        except Exception as e:
+            _emit(json.dumps({"type": "result", "id": "unknown", "success": False, "error": f"JSON không hợp lệ: {e}"}))
+            continue
+        if req.get("action") == "__shutdown__":
+            break
+        _run_single_request(req)
+
 
 def main():
     # Single-shot stdin mode: avoids Windows ENAMETOOLONG and never writes secrets to disk
@@ -403,76 +492,36 @@ def main():
             req = json.loads(raw_stdin) if raw_stdin else {}
             _run_single_request(req)
         except Exception as e:
-            print(json.dumps({
+            _emit(json.dumps({
                 "type": "result",
                 "id": "stdin",
                 "success": False,
                 "error": str(e),
                 "details": traceback.format_exc()
-            }, ensure_ascii=False), flush=True)
+            }, ensure_ascii=False))
         return
 
     # If invoked with file argument (--file <path_to_json>)
     if len(sys.argv) > 2 and sys.argv[1] == "--file":
-        req_file = sys.argv[2]
         try:
-            with open(req_file, "r", encoding="utf-8") as f:
+            with open(sys.argv[2], "r", encoding="utf-8") as f:
                 req = json.load(f)
             _run_single_request(req)
         except Exception as e:
-            print(json.dumps({
-                "type": "result",
-                "id": "cli",
-                "success": False,
-                "error": str(e),
-                "details": traceback.format_exc()
-            }, ensure_ascii=False), flush=True)
+            _emit(json.dumps({"type": "result", "id": "cli", "success": False, "error": str(e), "details": traceback.format_exc()}, ensure_ascii=False))
         return
 
     # If invoked with single CLI argument (JSON string)
     if len(sys.argv) > 1 and sys.argv[1].startswith("{"):
-        raw_cmd = sys.argv[1]
         try:
-            req = json.loads(raw_cmd)
-            _run_single_request(req)
+            _run_single_request(json.loads(sys.argv[1]))
         except Exception as e:
-            print(json.dumps({
-                "type": "result",
-                "id": "cli",
-                "success": False,
-                "error": str(e),
-                "details": traceback.format_exc()
-            }, ensure_ascii=False), flush=True)
+            _emit(json.dumps({"type": "result", "id": "cli", "success": False, "error": str(e), "details": traceback.format_exc()}, ensure_ascii=False))
         return
 
-    # Continuous stdin/stdout loop
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            req = json.loads(line)
-            task_id = req.get("id", "unknown")
-            action = req.get("action")
-            params = req.get("params", {})
-            
-            result = handle_action(action, params)
-            response = {
-                "type": "result",
-                "id": task_id,
-                "success": True,
-                "data": result
-            }
-            print(json.dumps(response, ensure_ascii=False), flush=True)
-        except Exception as e:
-            err_response = {
-                "type": "result",
-                "id": req.get("id", "unknown") if 'req' in locals() else "unknown",
-                "success": False,
-                "error": str(e),
-                "details": traceback.format_exc()
-            }
-            print(json.dumps(err_response, ensure_ascii=False), flush=True)
+    # Default / --serve: persistent JSON-lines worker
+    _serve_forever()
+
 
 if __name__ == "__main__":
     main()

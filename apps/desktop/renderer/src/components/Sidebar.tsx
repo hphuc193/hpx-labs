@@ -25,12 +25,16 @@ interface SidebarProps {
   currentScreen: NavItem;
   onNavigate: (screen: NavItem) => void;
   onOpenShortcuts: () => void;
+  activeTaskCount?: number;
 }
+
+export const NAV_ORDER: NavItem[] = ['home', 'all', 'image_studio', 'image', 'pdf', 'media', 'audio', 'file', 'dev', 'batch', 'workflow', 'history', 'settings'];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentScreen,
   onNavigate,
-  onOpenShortcuts
+  onOpenShortcuts,
+  activeTaskCount = 0
 }) => {
   const { t } = useI18n();
 
@@ -82,22 +86,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, [isResizing, isCollapsed, sidebarWidth]);
 
-  const navItems: { id: NavItem; labelKey: string; icon: any; badge?: string; badgeColor?: string }[] = [
-    { id: 'home', labelKey: 'nav.home', icon: Home },
-    { id: 'all', labelKey: 'nav.all', icon: Grid },
-    // Creative Studio
-    { id: 'image_studio', labelKey: 'nav.image_studio', icon: Layers, badge: 'Pro', badgeColor: 'bg-primary text-black' },
-    // Standard Tools
-    { id: 'image', labelKey: 'nav.image', icon: ImageIcon },
-    { id: 'pdf', labelKey: 'nav.pdf', icon: FileText },
-    { id: 'media', labelKey: 'nav.media', icon: Video },
-    { id: 'audio', labelKey: 'nav.audio', icon: Mic },
-    { id: 'file', labelKey: 'nav.file', icon: FolderSync },
-    { id: 'dev', labelKey: 'nav.dev', icon: Code2 },
-    { id: 'batch', labelKey: 'nav.batch', icon: Zap },
-    { id: 'workflow', labelKey: 'nav.workflow', icon: Sparkles, badge: 'Workflow' },
-    { id: 'history', labelKey: 'nav.history', icon: Clock },
-    { id: 'settings', labelKey: 'nav.settings', icon: Settings }
+  type NavEntry = { id: NavItem; labelKey: string; icon: any; badge?: string };
+  const sections: { titleKey?: string; items: NavEntry[] }[] = [
+    {
+      items: [
+        { id: 'home', labelKey: 'nav.home', icon: Home },
+        { id: 'all', labelKey: 'nav.all', icon: Grid }
+      ]
+    },
+    {
+      titleKey: 'nav.section_studio',
+      items: [{ id: 'image_studio', labelKey: 'nav.image_studio', icon: Layers, badge: 'Pro' }]
+    },
+    {
+      titleKey: 'nav.section_tools',
+      items: [
+        { id: 'image', labelKey: 'nav.image', icon: ImageIcon },
+        { id: 'pdf', labelKey: 'nav.pdf', icon: FileText },
+        { id: 'media', labelKey: 'nav.media', icon: Video },
+        { id: 'audio', labelKey: 'nav.audio', icon: Mic },
+        { id: 'file', labelKey: 'nav.file', icon: FolderSync },
+        { id: 'dev', labelKey: 'nav.dev', icon: Code2 }
+      ]
+    },
+    {
+      titleKey: 'nav.section_automation',
+      items: [
+        { id: 'batch', labelKey: 'nav.batch', icon: Zap },
+        { id: 'workflow', labelKey: 'nav.workflow', icon: Sparkles }
+      ]
+    },
+    {
+      titleKey: 'nav.section_system',
+      items: [
+        { id: 'history', labelKey: 'nav.history', icon: Clock },
+        { id: 'settings', labelKey: 'nav.settings', icon: Settings }
+      ]
+    }
   ];
 
   const currentWidth = isCollapsed ? 58 : sidebarWidth;
@@ -117,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={toggleCollapse}
               className="p-1 rounded-md text-muted hover:text-primary hover:bg-surface-hover transition-colors"
-              title="Mở rộng thanh bên"
+              title={t('nav.expand')}
             >
               <PanelLeftOpen className="w-4 h-4" />
             </button>
@@ -136,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={toggleCollapse}
               className="p-1 rounded-md text-muted hover:text-primary hover:bg-surface-hover transition-colors shrink-0"
-              title="Thu gọn thanh bên"
+              title={t('nav.collapse')}
             >
               <PanelLeftClose className="w-4 h-4" />
             </button>
@@ -144,41 +169,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* Navigation list */}
-        <nav className="space-y-0.5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentScreen === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onNavigate(item.id)}
-                title={t(item.labelKey)}
-                className={`w-full flex items-center ${
-                  isCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
-                } rounded-md text-xs transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-surface text-primary font-semibold border border-default shadow-xs'
-                    : 'text-secondary hover:text-primary hover:bg-surface-hover'
-                }`}
-              >
-                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5 truncate'}`}>
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary' : 'text-muted'}`} />
-                  {!isCollapsed && <span className="truncate">{t(item.labelKey)}</span>}
-                </div>
-                {!isCollapsed && item.badge && (
-                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono font-medium shrink-0 ${
-                    item.badgeColor && !isActive
-                      ? item.badgeColor
-                      : isActive
-                      ? 'bg-primary text-black'
-                      : 'bg-surface-active text-muted border border-default'
-                  }`}>
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav aria-label="Main" className="space-y-3">
+          {sections.map((section, si) => (
+            <div key={si} className="space-y-0.5">
+              {section.titleKey && !isCollapsed && (
+                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-disabled">
+                  {t(section.titleKey)}
+                </p>
+              )}
+              {section.titleKey && isCollapsed && <div className="mx-2 mb-1 border-t border-default" />}
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentScreen === item.id;
+                const shortcutIdx = NAV_ORDER.indexOf(item.id);
+                const showCount = item.id === 'history' && activeTaskCount > 0;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    title={`${t(item.labelKey)}${shortcutIdx >= 0 && shortcutIdx < 9 ? `  (Ctrl+${shortcutIdx + 1})` : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative w-full flex items-center ${
+                      isCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
+                    } rounded-md text-xs transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-surface text-primary font-semibold border border-default shadow-xs'
+                        : 'text-secondary hover:text-primary hover:bg-surface-hover border border-transparent'
+                    }`}
+                  >
+                    <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5 truncate'}`}>
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary' : 'text-muted'}`} />
+                      {!isCollapsed && <span className="truncate">{t(item.labelKey)}</span>}
+                    </div>
+                    {!isCollapsed && showCount && (
+                      <span className="text-[9px] min-w-4 h-4 px-1 rounded-full bg-accent text-[var(--bg-canvas)] font-mono font-bold flex items-center justify-center">
+                        {activeTaskCount}
+                      </span>
+                    )}
+                    {isCollapsed && showCount && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-accent" />
+                    )}
+                    {!isCollapsed && !showCount && item.badge && (
+                      <span className="text-[9px] px-1.5 rounded font-mono font-medium shrink-0 bg-surface-active text-muted border border-default">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </div>
 
@@ -186,18 +226,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className={`${isCollapsed ? 'p-2' : 'p-3'} border-t border-default space-y-2`}>
         <button
           onClick={onOpenShortcuts}
-          title="Phím tắt (Ctrl+?)"
+          title={`${t('nav.shortcuts')} (Ctrl+/)`}
           className={`w-full flex items-center ${
             isCollapsed ? 'justify-center p-2' : 'justify-between px-2.5 py-1.5'
           } rounded-md text-xs text-muted hover:text-primary hover:bg-surface-hover transition-colors cursor-pointer`}
         >
           <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2'}`}>
             <Keyboard className="w-4 h-4" />
-            {!isCollapsed && <span className="text-[11px]">Phím tắt</span>}
+            {!isCollapsed && <span className="text-[11px]">{t('nav.shortcuts')}</span>}
           </div>
           {!isCollapsed && (
             <kbd className="text-[9px] font-mono px-1 py-0.5 rounded bg-surface border border-default text-muted">
-              Ctrl+?
+              Ctrl /
             </kbd>
           )}
         </button>
@@ -224,7 +264,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className={`absolute right-0 top-0 bottom-0 w-1.5 hover:w-2 bg-transparent hover:bg-border-strong cursor-col-resize transition-all z-20 ${
             isResizing ? 'bg-border-strong w-2' : ''
           }`}
-          title="Kéo để điều chỉnh chiều rộng menu"
+          title={t('nav.resize')}
         />
       )}
     </aside>

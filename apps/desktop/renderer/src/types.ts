@@ -32,4 +32,7 @@ export interface TaskRecord {
   durationMs?: number;
   outputFiles?: string[];
   error?: string;
+  label?: string;
+  inputSize?: number;
+  outputSize?: number;
 }

@@ -63,6 +63,8 @@ python -m PyInstaller `
   --hidden-import "services.media_processing.audio_ops" `
   --hidden-import "services.file_utilities.file_ops" `
   --hidden-import "services.developer_tools.dev_ops" `
+  --hidden-import "services.automation.pipeline" `
+  --hidden-import "services.system.diagnostics" `
   --hidden-import "cv2" `
   --hidden-import "numpy" `
   --hidden-import "PIL" `

@@ -95,49 +95,228 @@ def split_pdf(input_path: str, output_dir: str, page_range_str: Optional[str] = 
 def rotate_and_organize_pdf(
     input_path: str,
     output_path: str,
-    page_actions: List[Dict[str, Any]] # e.g. [{"page": 1, "rotate": 90, "delete": False}]
+    page_actions: List[Dict[str, Any]], # e.g. [{"page": 1, "rotate": 90, "delete": False}]
+    page_order: Optional[List[int]] = None # 1-based page numbers in the desired output order
 ) -> Dict[str, Any]:
+    """
+    Sắp xếp lại, xoay và xóa trang PDF.
+    - page_actions: thao tác theo số trang gốc (1-based).
+    - page_order: thứ tự trang gốc mong muốn ở đầu ra. Trang không có trong danh sách sẽ bị loại bỏ.
+    """
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     reader = pypdf.PdfReader(input_path)
     writer = pypdf.PdfWriter()
-    
-    actions_by_page = {a["page"]: a for a in page_actions if "page" in a}
-    
-    for idx, page in enumerate(reader.pages):
-        page_num = idx + 1
+    total = len(reader.pages)
+
+    actions_by_page = {int(a["page"]): a for a in page_actions if "page" in a}
+    order = [int(p) for p in page_order] if page_order else list(range(1, total + 1))
+
+    for page_num in order:
+        if page_num < 1 or page_num > total:
+            raise ValueError(f"Số trang không hợp lệ: {page_num} (tài liệu có {total} trang)")
         action = actions_by_page.get(page_num, {})
         if action.get("delete", False):
             continue
-            
-        rot = action.get("rotate", 0)
+        page = reader.pages[page_num - 1]
+        rot = int(action.get("rotate", 0)) % 360
         if rot != 0:
             page.rotate(rot)
         writer.add_page(page)
-        
+
+    if len(writer.pages) == 0:
+        raise ValueError("Tài liệu đầu ra không còn trang nào.")
+
     with open(output_path, "wb") as f_out:
         writer.write(f_out)
-        
+
     return {
         "output_path": output_path,
         "page_count": len(writer.pages),
         "size_bytes": os.path.getsize(output_path)
     }
 
-def compress_pdf(input_path: str, output_path: str) -> Dict[str, Any]:
+# Mức nén: (dpi mục tiêu cho ảnh, chất lượng JPEG). None = chỉ tối ưu cấu trúc
+_PDF_COMPRESS_LEVELS = {
+    "lossless": None,
+    "light": (200, 85),
+    "balanced": (150, 70),
+    "strong": (100, 55),
+}
+
+def compress_pdf(input_path: str, output_path: str, level: str = "balanced") -> Dict[str, Any]:
+    """
+    Nén PDF. Ngoài việc dọn đối tượng thừa, các mức light/balanced/strong
+    sẽ lấy mẫu lại (downsample) và nén JPEG các ảnh nhúng — hiệu quả cao với PDF scan.
+    """
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    level = level if level in _PDF_COMPRESS_LEVELS else "balanced"
     doc = fitz.open(input_path)
-    # Tối ưu hóa cấu trúc luồng PDF và loại bỏ rác
-    doc.save(output_path, garbage=4, deflate=True, clean=True)
-    doc.close()
-    
+    try:
+        cfg = _PDF_COMPRESS_LEVELS[level]
+        if cfg is not None and hasattr(doc, "rewrite_images"):
+            dpi, quality = cfg
+            try:
+                doc.rewrite_images(
+                    dpi_threshold=dpi + 10,
+                    dpi_target=dpi,
+                    quality=quality,
+                    lossy=True,
+                    lossless=True,
+                    bitonal=False,
+                    color=True,
+                    gray=True,
+                    set_to_gray=False,
+                )
+            except Exception:
+                # Một số tài liệu có ảnh định dạng lạ: vẫn tiếp tục với tối ưu cấu trúc
+                pass
+        doc.save(output_path, garbage=4, deflate=True, deflate_images=True, deflate_fonts=True, clean=True, use_objstms=1)
+    finally:
+        doc.close()
+
     in_size = os.path.getsize(input_path)
     out_size = os.path.getsize(output_path)
+    if out_size >= in_size and level != "lossless":
+        # Không nén được thêm: giữ bản gốc để không làm tệp lớn hơn
+        import shutil
+        shutil.copyfile(input_path, output_path)
+        out_size = in_size
     return {
         "output_path": output_path,
         "input_size": in_size,
         "output_size": out_size,
+        "level": level,
         "reduction_percent": round((1 - out_size / in_size) * 100, 2) if in_size > 0 else 0
     }
+
+def render_thumbnails(input_path: str, max_size: int = 220, max_pages: int = 300) -> Dict[str, Any]:
+    """Tạo ảnh thu nhỏ (PNG data URL) cho từng trang để hiển thị Page Organizer."""
+    import base64
+    doc = fitz.open(input_path)
+    try:
+        pages = []
+        for idx, page in enumerate(doc):
+            if idx >= max_pages:
+                break
+            rect = page.rect
+            scale = max_size / max(rect.width, rect.height, 1)
+            pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            data = base64.b64encode(pix.tobytes("png")).decode("ascii")
+            pages.append({
+                "page": idx + 1,
+                "width": round(rect.width),
+                "height": round(rect.height),
+                "rotation": page.rotation,
+                "thumbnail": f"data:image/png;base64,{data}",
+            })
+        return {"page_count": len(doc), "pages": pages, "truncated": len(doc) > max_pages}
+    finally:
+        doc.close()
+
+def _hex_to_rgb01(color: str) -> tuple:
+    c = (color or "#808080").lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    try:
+        return tuple(int(c[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    except ValueError:
+        return (0.5, 0.5, 0.5)
+
+def _find_unicode_fontfile() -> Optional[str]:
+    """Tìm font hệ thống hỗ trợ tiếng Việt cho văn bản chèn vào PDF."""
+    candidates = []
+    windir = os.environ.get("WINDIR", "C:\\Windows")
+    for name in ("arial.ttf", "segoeui.ttf", "tahoma.ttf", "calibri.ttf"):
+        candidates.append(os.path.join(windir, "Fonts", name))
+    candidates += [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/Library/Fonts/Arial Unicode.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return None
+
+def _subset_fonts_safe(doc) -> None:
+    """Chỉ nhúng các ký tự đã dùng của font để tránh làm phình dung lượng PDF."""
+    try:
+        doc.subset_fonts()
+    except Exception:
+        pass
+
+def watermark_pdf(
+    input_path: str,
+    output_path: str,
+    text: str,
+    opacity: float = 0.18,
+    font_size: int = 48,
+    color: str = "#808080",
+    rotate: int = 45,
+) -> Dict[str, Any]:
+    """Đóng dấu chữ chìm chéo giữa mọi trang PDF (hỗ trợ tiếng Việt)."""
+    if not text or not text.strip():
+        raise ValueError("Vui lòng nhập nội dung đóng dấu.")
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    fontfile = _find_unicode_fontfile()
+    rgb = _hex_to_rgb01(color)
+    opacity = max(0.02, min(1.0, float(opacity)))
+    doc = fitz.open(input_path)
+    try:
+        for page in doc:
+            rect = page.rect
+            font = fitz.Font(fontfile=fontfile) if fontfile else fitz.Font("helv")
+            size = max(8, int(font_size))
+            text_w = font.text_length(text, fontsize=size)
+            # Thu nhỏ nếu chữ dài hơn đường chéo trang
+            diag = (rect.width ** 2 + rect.height ** 2) ** 0.5
+            if text_w > diag * 0.85:
+                size = max(8, int(size * (diag * 0.85) / text_w))
+                text_w = font.text_length(text, fontsize=size)
+            center = fitz.Point(rect.width / 2, rect.height / 2)
+            writer = fitz.TextWriter(rect, opacity=opacity, color=rgb)
+            writer.append(fitz.Point(center.x - text_w / 2, center.y + size / 3), text, font=font, fontsize=size)
+            morph = (center, fitz.Matrix(-int(rotate)))
+            writer.write_text(page, morph=morph, opacity=opacity, color=rgb)
+        _subset_fonts_safe(doc)
+        doc.save(output_path, garbage=3, deflate=True)
+        page_count = len(doc)
+    finally:
+        doc.close()
+    return {"output_path": output_path, "page_count": page_count, "size_bytes": os.path.getsize(output_path)}
+
+def add_page_numbers(
+    input_path: str,
+    output_path: str,
+    position: str = "bottom-center",
+    fmt: str = "{n} / {total}",
+    font_size: int = 10,
+    start_number: int = 1,
+    margin: int = 24,
+) -> Dict[str, Any]:
+    """Đánh số trang PDF. fmt hỗ trợ {n} và {total}."""
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    fontfile = _find_unicode_fontfile()
+    doc = fitz.open(input_path)
+    try:
+        total = len(doc)
+        font = fitz.Font(fontfile=fontfile) if fontfile else fitz.Font("helv")
+        for idx, page in enumerate(doc):
+            label = (fmt or "{n}").replace("{n}", str(idx + start_number)).replace("{total}", str(total + start_number - 1))
+            rect = page.rect
+            w = font.text_length(label, fontsize=font_size)
+            vertical, _, horizontal = position.partition("-")
+            x = {"left": margin, "right": rect.width - margin - w}.get(horizontal, (rect.width - w) / 2)
+            y = margin + font_size if vertical == "top" else rect.height - margin
+            writer = fitz.TextWriter(rect, color=(0.25, 0.25, 0.25))
+            writer.append(fitz.Point(x, y), label, font=font, fontsize=font_size)
+            # Áp dụng vào hệ tọa độ hiển thị nếu trang bị xoay
+            writer.write_text(page)
+        _subset_fonts_safe(doc)
+        doc.save(output_path, garbage=3, deflate=True)
+    finally:
+        doc.close()
+    return {"output_path": output_path, "page_count": total, "size_bytes": os.path.getsize(output_path)}
 
 def images_to_pdf(image_paths: List[str], output_path: str) -> Dict[str, Any]:
     from PIL import Image
