@@ -217,8 +217,22 @@ function createWindow() {
     const indexPath = path.join(__dirname, '../../../dist/index.html');
     if (fs.existsSync(indexPath)) {
       mainWindow.loadFile(indexPath);
-    } else {
+    } else if (!app.isPackaged) {
+      // Running from source without a build: fall back to the Vite dev server
       mainWindow.loadURL('http://localhost:5173');
+    } else {
+      // A packaged build without its renderer is broken: say so instead of showing a blank window
+      try {
+        fs.appendFileSync(logFile, `[FATAL] Renderer bundle missing at ${indexPath}\n`);
+      } catch (e) {}
+      const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>HPX labs</title>
+<style>body{font-family:Segoe UI,sans-serif;background:#0b0b10;color:#eee;display:grid;place-items:center;height:100vh;margin:0}
+main{max-width:520px;padding:32px;border:1px solid #333;border-radius:16px;background:#121218}h1{font-size:20px;margin:0 0 12px}
+p{color:#aaa;line-height:1.6;font-size:14px}code{background:#222;padding:2px 6px;border-radius:6px}</style></head>
+<body><main><h1>Bản cài đặt bị thiếu giao diện</h1>
+<p>Không tìm thấy tệp giao diện của ứng dụng (<code>dist/index.html</code>). Bản cài này được đóng gói lỗi.</p>
+<p>Hãy tải bản mới nhất tại <code>github.com/hphuc193/hpx-labs/releases</code> và cài lại.</p></main></body></html>`;
+      mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     }
   }
 

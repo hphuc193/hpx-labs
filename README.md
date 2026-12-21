@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](#)
-[![Release](https://img.shields.io/badge/Version-v1.5.0-black.svg)](#)
+[![Release](https://img.shields.io/badge/Version-v1.5.1-black.svg)](#)
 
 ---
 

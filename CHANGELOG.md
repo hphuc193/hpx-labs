@@ -1,5 +1,11 @@
 # Nhật Ký Thay Đổi (Changelog)
 
+## [1.5.1] - 2026-12-22
+### Sửa lỗi
+- Sửa lỗi bộ cài hiện màn hình trắng: workflow phát hành không build giao diện (`dist/`) trước khi đóng gói, nên `app.asar` thiếu giao diện (lỗi có từ v1.4.1).
+- Workflow phát hành giờ kiểm tra `dist/index.html`, `worker.exe`, FFmpeg trước khi đóng gói và kiểm tra lại `app.asar` sau khi đóng gói; thiếu tệp thì dừng thay vì phát hành bản hỏng.
+- Bản đã đóng gói không bao giờ rơi về máy chủ dev `localhost:5173` nữa mà hiện thông báo lỗi rõ ràng.
+
 ## [1.5.0] - 2026-12-22
 ### Nền tảng & hiệu năng
 - Bộ xử lý Python thường trực (`apps/desktop/main/workerPool.cjs`, `worker.py --serve`, giao thức JSON-lines): bỏ chi phí khởi động ~3 giây mỗi tác vụ; hàng đợi, giới hạn song song theo Cài đặt, hủy tác vụ (kết thúc cả cây tiến trình FFmpeg), tự tắt khi rảnh.

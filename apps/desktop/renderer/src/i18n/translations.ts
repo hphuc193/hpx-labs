@@ -71,7 +71,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'result.duration': 'Thời gian xử lý:',
 
     // Home Screen
-    'home.hero_badge': 'HPX labs • Release v1.5.0',
+    'home.hero_badge': 'HPX labs • Release v1.5.1',
     'home.hero_title': 'HPX labs',
     'home.hero_line1': 'Hệ thống xử lý tệp tin cục bộ',
     'home.hero_line2': 'Toàn diện, bảo mật và 100% ngoại tuyến',
@@ -482,7 +482,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'result.duration': 'Duration:',
 
     // Home Screen
-    'home.hero_badge': 'HPX labs • Release v1.5.0',
+    'home.hero_badge': 'HPX labs • Release v1.5.1',
     'home.hero_title': 'HPX labs',
     'home.hero_line1': 'Local Desktop File Processing System',
     'home.hero_line2': 'Private, secure, and 100% offline',

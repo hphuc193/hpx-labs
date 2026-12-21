@@ -125,8 +125,26 @@ jobs:
         shell: pwsh
         run: .\scripts\build-worker.ps1
 
+      - name: Build renderer (Vite)
+        run: npm run build
+
+      - name: Verify app bundle contents
+        shell: pwsh
+        run: |
+          foreach ($p in @("dist/index.html", "build/worker/worker.exe", "build/bin/ffmpeg.exe")) {
+            if (-not (Test-Path $p)) { throw "Missing $p - refusing to package a broken release" }
+          }
+          if (-not (Get-ChildItem "dist/assets" -Filter "*.js")) { throw "dist/assets has no JS bundles" }
+
       - name: Build Windows Installer (NSIS) & Portable ZIP
         run: npx electron-builder --win --x64 --publish never
+
+      - name: Verify packaged app contains the renderer
+        shell: pwsh
+        run: |
+          npx --yes @electron/asar list "dist-release/win-unpacked/resources/app.asar" | Out-File asar-list.txt
+          if (-not (Select-String -Path asar-list.txt -Pattern '\\dist\\index.html' -Quiet)) { throw "app.asar is missing dist/index.html" }
+          if (-not (Test-Path "dist-release/win-unpacked/resources/worker/worker.exe")) { throw "Packaged app is missing worker.exe" }
 
       - name: Generate SHA256SUMS.txt
         shell: pwsh
