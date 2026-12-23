@@ -114,7 +114,8 @@ Get-FileHash .\HPX-labs*.exe -Algorithm SHA256
 ### 🎙️ Âm thanh và giọng nói
 
 - **Giọng nói thành văn bản**, xuất `.txt`, `.srt`, `.vtt` bằng Whisper offline, Google Speech hoặc Whisper Cloud (Groq/OpenAI).
-- **Văn bản thành giọng nói** và **nhân bản giọng nói**, có lựa chọn offline hoặc ElevenLabs.
+- **Văn bản thành giọng nói** bằng giọng Google hoặc giọng Windows ngoại tuyến.
+- **Nhân bản giọng nói** bằng engine tích hợp hoặc ElevenLabs.
 - Chuyển đổi, cắt, lọc nhiễu và tăng âm lượng.
 
 > Chỉ nhân bản giọng nói của chính bạn hoặc của người đã đồng ý.
@@ -164,11 +165,14 @@ Phím tắt của Image Editor Studio có trong [docs/SHORTCUTS.md](docs/SHORTCU
 
 | Tính năng | Dữ liệu gửi đi |
 |---|---|
-| Google Speech (giọng nói thành văn bản) | Âm thanh được gửi tới Google |
+| Google Speech, lựa chọn **mặc định** khi chuyển giọng nói thành văn bản | Âm thanh được gửi tới Google |
 | Whisper Cloud | Âm thanh được gửi tới Groq hoặc OpenAI, bằng API key của bạn |
-| Văn bản thành giọng nói bằng giọng Google | Văn bản được gửi tới Google |
+| Giọng Google, lựa chọn **mặc định** khi chuyển văn bản thành giọng nói | Văn bản được gửi tới Google |
+| Nhân bản giọng nói từ văn bản (engine tích hợp) | Văn bản được gửi tới Microsoft, hoặc Google khi dự phòng; mẫu giọng ở lại trên máy |
 | ElevenLabs | Mẫu giọng và văn bản được gửi tới ElevenLabs, bằng API key của bạn |
 | Tách nền AI, Whisper offline | Tải mô hình về trong lần dùng đầu tiên; tệp của bạn không được gửi đi |
+
+Muốn xử lý giọng nói hoàn toàn trên máy, hãy chọn **Whisper offline** và giọng **Windows SAPI5**.
 
 Chi tiết có trong [docs/SECURITY.md](docs/SECURITY.md).
 
