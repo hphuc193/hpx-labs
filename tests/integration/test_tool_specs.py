@@ -3,6 +3,8 @@
 The specs live in TypeScript (lib/toolSpecs.ts); esbuild (installed with Vite) turns
 them into JSON, then each action is executed for real and previewed.
 Set HPX_SPEC_PART=1/3 to run one part of the list.
+Set HPX_TEST_MODELS=1 to include AI background removal (downloads its model).
+Set HPX_WORKER_EXE to a packaged worker.exe to test it instead of the source code.
 """
 import json
 import os
@@ -45,7 +47,9 @@ OVERRIDES = {
     "media_trim": {"end": "0:02"}, "media_gif": {"end": "0:01"}, "media_subtitles": {"subtitle_path": "a.srt"}, "media_music": {"audio_path": "a.mp3"},
     "media_target": {"target_mb": 1}, "audio_trim": {"end": "0:02"}, "img_ocr": {"language": "en-US"}, "pdf_ocr": {"language": "en-US"},
 }
-SKIP = {"img_rembg": "model download", "office_ppt_pdf": "needs PowerPoint"}
+SKIP = {"office_ppt_pdf": "needs PowerPoint"}
+if not os.environ.get("HPX_TEST_MODELS"):
+    SKIP["img_rembg"] = "downloads a 170 MB model"
 
 
 def make_inputs(d):
@@ -95,6 +99,35 @@ def make_inputs(d):
                              "-filter_complex", "[0][1][2]concat=n=3:v=0:a=1", p(n + ".mp3")], check=True)
 
 
+class PackagedWorker:
+    """Talks to worker.exe the way the desktop app does (JSON lines over --serve)."""
+
+    def __init__(self, exe):
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", HPX_BIN_DIR=os.path.join(ROOT, "build", "bin"))
+        self.proc = subprocess.Popen([exe, "--serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, encoding="utf-8")
+        self.count = 0
+
+    def handle_action(self, action, params):
+        self.count += 1
+        self.proc.stdin.write(json.dumps({"id": str(self.count), "action": action, "params": params}) + "\n")
+        self.proc.stdin.flush()
+        for line in self.proc.stdout:
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            if str(msg.get("id")) != str(self.count) or "success" not in msg:
+                continue
+            if not msg["success"]:
+                raise RuntimeError(f"{msg.get('error')}\n{msg.get('details')}")
+            return msg.get("data") or msg.get("result") or msg
+        raise RuntimeError("worker.exe stopped")
+
+    def close(self):
+        self.proc.kill()
+        self.proc.communicate()
+
+
 @unittest.skipUnless(shutil.which("node") and shutil.which("ffmpeg"), "needs node and ffmpeg")
 class ToolSpecTests(unittest.TestCase):
     def test_every_tool(self):
@@ -110,6 +143,11 @@ class ToolSpecTests(unittest.TestCase):
 
         part, total = (int(x) for x in os.environ.get("HPX_SPEC_PART", "1/1").split("/"))
         worker.report_progress = lambda *_: None
+        run = worker.handle_action
+        if os.environ.get("HPX_WORKER_EXE"):
+            packaged = PackagedWorker(os.path.abspath(os.environ["HPX_WORKER_EXE"]))
+            self.addCleanup(packaged.close)
+            run = packaged.handle_action
         cwd = os.getcwd()
         os.chdir(d)
         self.addCleanup(os.chdir, cwd)
@@ -124,14 +162,14 @@ class ToolSpecTests(unittest.TestCase):
             params = {k: absolute(v) for k, v in s["params"].items()}
             with self.subTest(tool=tid, action=s["action"]):
                 t0 = time.time()
-                res = worker.handle_action(s["action"], dict(params))
+                res = run(s["action"], dict(params))
                 if "output_path" in params:
                     self.assertTrue(os.path.getsize(params["output_path"]) > 0)
                 elif "output_dir" in params:
                     self.assertTrue(os.listdir(params["output_dir"]))
                 t1 = time.time()
                 if s["preview"]:
-                    pr = worker.handle_action("preview:run", {"action": s["action"], "params": params})
+                    pr = run("preview:run", {"action": s["action"], "params": params})
                     self.assertNotIn(pr["after"]["kind"], ("none",), pr)
                     print(f"{tid}: {t1 - t0:.1f}s, preview {pr['after']['kind']} {time.time() - t1:.1f}s", file=sys.stderr)
                 else:

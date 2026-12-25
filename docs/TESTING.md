@@ -26,3 +26,5 @@ Bộ công cụ **HPX labs** tuân thủ nguyên tắc: *"Không bao giờ tuyê
 
 ### 2.4. Mọi công cụ với tham số thật của giao diện
 `tests/integration/test_tool_specs.py` chạy từng công cụ bằng tham số mặc định mà biểu mẫu tạo ra và kiểm tra bản xem trước. Chia nhỏ để chạy song song bằng biến `HPX_SPEC_PART`, ví dụ `1/3`, `2/3`, `3/3`. Cần `node`, `ffmpeg` trong `PATH`, và gói OCR tiếng Anh của Windows.
+
+Đặt `HPX_WORKER_EXE` để chạy cùng bộ kiểm thử trên `worker.exe` đã đóng gói, và `HPX_TEST_MODELS=1` để thử cả tách nền AI (tải mô hình khoảng 170 MB). Quy trình phát hành bật cả hai và dừng lại nếu có lỗi.

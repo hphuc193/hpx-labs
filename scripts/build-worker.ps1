@@ -52,6 +52,7 @@ python -m PyInstaller `
   --exclude-module "pygame" `
   --exclude-module "tkinter" `
   --exclude-module "numba" `
+  --exclude-module "pymatting" `
   --exclude-module "llvmlite" `
   --exclude-module "IPython" `
   --exclude-module "jupyter" `
@@ -88,6 +89,8 @@ python -m PyInstaller `
   --hidden-import "PIL" `
   --hidden-import "fitz" `
   --hidden-import "pypdf" `
+  --hidden-import "cryptography.hazmat.primitives.ciphers.algorithms" `
+  --hidden-import "cryptography.hazmat.primitives.padding" `
   --hidden-import "pydub" `
   --hidden-import "speech_recognition" `
   --hidden-import "edge_tts" `

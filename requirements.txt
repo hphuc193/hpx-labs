@@ -7,6 +7,7 @@ rembg>=2.0.60
 
 # PDF & Document Processing
 pypdf>=5.0.0
+cryptography>=42.0.0  # AES-encrypted PDFs
 pymupdf>=1.24.0
 
 # Word, Excel, PowerPoint

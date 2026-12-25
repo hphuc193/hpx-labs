@@ -6,6 +6,7 @@ from typing import Dict, Any, List, Optional, Tuple
 import cv2
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw, ImageFont
+from services.common import load_rembg
 
 def resolve_font_for_vietnamese(font_size: int, preferred_font: Optional[str] = None) -> ImageFont.FreeTypeFont:
     """
@@ -368,10 +369,7 @@ def remove_background(
     bg_color: Optional[str] = None, # HEX '#FFFFFF' or None for transparent
     bg_image_path: Optional[str] = None
 ) -> Dict[str, Any]:
-    try:
-        from rembg import remove
-    except ImportError:
-        raise RuntimeError("Thư viện rembg chưa được cài đặt.")
+    remove = load_rembg()
         
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     
@@ -729,7 +727,7 @@ def ai_edit_image(
     # 1. AI Background Removal
     if effective_mode == "remove_bg":
         try:
-            from rembg import remove
+            remove = load_rembg()
             success, enc = cv2.imencode(".png", img)
             out_bytes = remove(enc.tobytes())
             no_bg = cv2.imdecode(np.frombuffer(out_bytes, dtype=np.uint8), cv2.IMREAD_UNCHANGED)

@@ -80,3 +80,45 @@ def parse_pages(spec: Optional[str], total: int) -> List[int]:
     if not pages:
         raise ValueError(f"Dải trang nằm ngoài tài liệu ({total} trang).")
     return pages
+
+
+_rembg_session = None
+
+
+def load_rembg():
+    """Return a background remover (U2-Net) that does not need numba, which the packaged app excludes.
+
+    rembg imports pymatting at module level, but only calls it when alpha_matting=True,
+    which this app never uses, so placeholders are enough.
+    """
+    import sys
+    import types
+
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("Alpha matting is not included in this build.")
+
+    if "rembg" not in sys.modules:
+        for name, attr in (
+            ("pymatting", None), ("pymatting.alpha", None), ("pymatting.foreground", None), ("pymatting.util", None),
+            ("pymatting.alpha.estimate_alpha_cf", "estimate_alpha_cf"),
+            ("pymatting.foreground.estimate_foreground_ml", "estimate_foreground_ml"),
+            ("pymatting.util.util", "stack_images"),
+        ):
+            module = types.ModuleType(name)
+            module.__path__ = []
+            if attr:
+                setattr(module, attr, unavailable)
+            sys.modules.setdefault(name, module)
+    try:
+        from rembg import new_session, remove
+    except ImportError as e:
+        raise RuntimeError(f"Không nạp được thư viện tách nền (rembg): {e}")
+
+    def cut_out(data):
+        # Name the model: the default of newer rembg versions is a different, much larger one
+        global _rembg_session
+        if _rembg_session is None:
+            _rembg_session = new_session("u2net")
+        return remove(data, session=_rembg_session)
+
+    return cut_out

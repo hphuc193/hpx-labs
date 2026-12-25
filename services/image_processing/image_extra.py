@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from services.common import ensure_parent, need_file, result, results
+from services.common import ensure_parent, load_rembg, need_file, result, results
 
 
 def _load(path: str) -> Image.Image:
@@ -269,10 +269,7 @@ def id_photo(input_path: str, output_path: str, size: str = "3x4", background: s
     if background != "keep":
         if progress:
             progress(20, "Đang tách nền...")
-        try:
-            from rembg import remove
-        except ImportError:
-            raise RuntimeError("Thư viện rembg chưa được cài đặt.")
+        remove = load_rembg()
         im.thumbnail((2400, 2400))
         cut = remove(im.convert("RGB")).convert("RGBA")
         flat = Image.new("RGB", cut.size, _rgb(background))
