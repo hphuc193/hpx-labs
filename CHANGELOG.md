@@ -3,6 +3,7 @@
 ## [2.0.1] - 2026-12-26
 - Sửa: tách nền AI (và đổi phông nền ảnh thẻ) không chạy trong bản đóng gói; cố định mô hình U2-Net.
 - Sửa: không mở khóa được PDF mã hóa AES trong bản đóng gói.
+- Sửa: nén video theo MB báo lỗi với bản FFmpeg mới đi kèm ứng dụng.
 - Quy trình phát hành chạy thử các công cụ xử lý tệp trên chính bản đóng gói, có lỗi thì không phát hành.
 
 ## [2.0.0] - 2026-12-26

@@ -138,10 +138,10 @@ def compress_to_size(input_path: str, output_path: str, target_mb: float = 25, p
     ensure_parent(output_path)
     with tempfile.TemporaryDirectory(prefix="hpx_2pass_") as work:
         log = os.path.join(work, "p")
-        common = ["-i", input_path, "-vf", vf, "-c:v", "libx264", "-preset", "medium", "-b:v", f"{int(video)}k", "-maxrate", f"{int(video * 1.4)}k", "-bufsize", f"{int(video * 2)}k", "-passlogfile", log]
-        _run([*common, "-pass", "1", "-an", "-f", "null", "NUL" if os.name == "nt" else "/dev/null"], "Phân tích video (1/2)", dur, progress, base=0, span=45)
+        common = ["-i", input_path, "-vf", vf, "-c:v", "libx264", "-preset", "medium", "-b:v", f"{int(video)}k", "-maxrate", f"{int(video * 1.4)}k", "-bufsize", f"{int(video * 2)}k", "-passlogfile:v", log]
+        _run([*common, "-pass:v", "1", "-an", "-f", "null", "NUL" if os.name == "nt" else "/dev/null"], "Phân tích video (1/2)", dur, progress, base=0, span=45)
         aud = ["-c:a", "aac", "-b:a", f"{audio}k"] if audio else ["-an"]
-        _run([*common, "-pass", "2", *aud, "-movflags", "+faststart", output_path], "Nén video (2/2)", dur, progress, base=45, span=53)
+        _run([*common, "-pass:v", "2", *aud, "-movflags", "+faststart", output_path], "Nén video (2/2)", dur, progress, base=45, span=53)
     return result(output_path, [input_path], message=f"Đích {target_mb:g} MB, video {int(video)} kbps, tối đa {cap}p.")
 
 
