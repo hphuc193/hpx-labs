@@ -52,6 +52,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
+import { useNavIntent } from '../contexts/AppStateContext';
 import { Button } from '../components/ui/Button';
 import { Logo } from '../components/Logo';
 import {
@@ -820,8 +821,20 @@ export const ImageEditorStudio: React.FC = () => {
         e.preventDefault();
         handleBatchDuplicate();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+        // Leave the event alone when nothing was copied here, so the paste listener can take a screenshot
+        if (clipboardElements.length > 0) {
+          e.preventDefault();
+          handleBatchPaste();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
         e.preventDefault();
-        handleBatchPaste();
+        fileActions.current.open(e.shiftKey);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setShowNewCanvasModal(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        fileActions.current.save();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         handleBatchDelete();
@@ -829,6 +842,8 @@ export const ImageEditorStudio: React.FC = () => {
         e.preventDefault();
         setSelectedIds([]);
         if (activeTool === 'crop' || activeTool === 'inpaint') setActiveTool('select');
+      } else if (e.key === '1' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setZoom(1);
       } else if (e.key === '0') {
         e.preventDefault();
         if (origDimensions.w > 0) fitImageToWorkspace(origDimensions.w, origDimensions.h);
@@ -859,6 +874,8 @@ export const ImageEditorStudio: React.FC = () => {
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, [selectedIds, clipboardElements, elements, origDimensions, canUndo, canRedo, activeTool]);
+
+  const fileActions = useRef<{ open: (asLayer: boolean) => void; save: () => void }>({ open: () => {}, save: () => {} });
 
   // Global Paste for OS Clipboard Images (Screenshots)
   useEffect(() => {
@@ -1379,6 +1396,22 @@ export const ImageEditorStudio: React.FC = () => {
 
     setStatusMessage(`Đã mở ảnh "${name}" thành công.`);
   };
+
+  // Files handed over by Smart Drop, another tool or a drop on this window
+  useNavIntent('image_studio', async (intent) => {
+    const path = intent.files?.[0];
+    if (!path) return;
+    const name = path.split(/[\\/]/).pop() || path;
+    const res = await (window as any).api?.executeTask({ action: 'image:to_base64', params: { input_path: path }, silent: true });
+    if (!res?.success || !res.data?.data_url) {
+      setStatusMessage(`Không mở được "${name}"`);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => loadNewImage(img, name);
+    img.onerror = () => setStatusMessage(`Không đọc được "${name}". Hãy đổi sang PNG hoặc JPG trước.`);
+    img.src = res.data.data_url;
+  });
 
   const handleOpenImage = () => {
     if (fileInputRef.current) {
@@ -2340,6 +2373,10 @@ export const ImageEditorStudio: React.FC = () => {
     URL.revokeObjectURL(url);
     setStatusMessage('Đã lưu tệp dự án .hptimg thành công.');
   };
+  fileActions.current = {
+    open: (asLayer) => (asLayer && sourceImage ? handleAddPhoto() : handleOpenImage()),
+    save: () => sourceImage && handleSaveProject()
+  };
 
   const handleExport = () => {
     const canvas = canvasRef.current;
@@ -2712,7 +2749,7 @@ export const ImageEditorStudio: React.FC = () => {
             }`}
             title="Xóa vật thể bằng AI (M)"
           >
-            <Wand2 className="w-4 h-4 text-purple-400" />
+            <Wand2 className="w-4 h-4 text-primary" />
           </button>
 
           {/* AI Studio & Generative Edit Tab */}
@@ -2790,7 +2827,7 @@ export const ImageEditorStudio: React.FC = () => {
           ) : (
             /* Virtual Canvas Surface */
             <div
-              className="absolute shadow-2xl transition-transform duration-75 origin-top-left"
+              className="absolute left-0 top-0 shadow-2xl transition-transform duration-75 origin-top-left"
               style={{
                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                 width: origDimensions.w,
@@ -2829,7 +2866,7 @@ export const ImageEditorStudio: React.FC = () => {
               {/* Inpaint Brush Cursor Indicator */}
               {activeTool === 'inpaint' && isHoveringCanvas && (
                 <div
-                  className="absolute pointer-events-none rounded-full border-2 border-purple-400 bg-purple-500/25 z-30 transition-none"
+                  className="absolute pointer-events-none rounded-full border-2 border-white bg-white/25 shadow-[0_0_0_1px_rgba(0,0,0,.6)] z-30 transition-none"
                   style={{
                     left: cursorPos.x - inpaintBrushSize / 2,
                     top: cursorPos.y - inpaintBrushSize / 2,
@@ -3144,7 +3181,7 @@ export const ImageEditorStudio: React.FC = () => {
           {activeTool === 'inpaint' && (
             <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-surface/95 border border-default rounded-xl px-3 py-1.5 shadow-xl flex items-center gap-2.5 backdrop-blur z-20 text-xs animate-fade-in">
               <div className="flex items-center gap-1.5 font-semibold text-primary">
-                <Wand2 className="w-3.5 h-3.5 text-purple-400" />
+                <Wand2 className="w-3.5 h-3.5 text-primary" />
                 <span>Xóa vật thể AI</span>
               </div>
 
@@ -3220,7 +3257,7 @@ export const ImageEditorStudio: React.FC = () => {
                 onClick={handleExecuteInpaint}
                 disabled={isApplyingInpaint || !maskHasContent}
                 title="Xóa vật thể trong vùng chọn và tái tạo nền"
-                className="py-1 px-2.5 text-xs font-medium rounded-lg cursor-pointer shadow-md bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all shrink-0"
+                className="py-1 px-2.5 text-xs font-medium rounded-lg cursor-pointer shadow-md btn-primary flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all shrink-0"
               >
                 {isApplyingInpaint ? (
                   <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
@@ -3267,10 +3304,10 @@ export const ImageEditorStudio: React.FC = () => {
             className="border-l border-default bg-surface flex flex-col shrink-0 min-w-[240px]"
           >
             {/* Top Tabs */}
-            <div className="flex border-b border-default text-[11px] p-1 gap-0.5 overflow-x-auto bg-subtle">
+            <div className="flex flex-wrap border-b border-default text-[11px] p-1 gap-0.5 bg-subtle">
               <button
                 onClick={() => setActiveRightTab('adjust')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'adjust' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Chỉnh sửa Ánh sáng & Màu sắc"
@@ -3279,7 +3316,7 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('hsl')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'hsl' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Đồ thị chỉnh màu HSL đường chéo"
@@ -3288,7 +3325,7 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('text')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'text' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Văn bản & Đóng dấu Watermark"
@@ -3297,7 +3334,7 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('layers')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'layers' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Quản lý Lớp"
@@ -3306,7 +3343,7 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('palette')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'palette' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Bảng màu & Hút màu"
@@ -3315,7 +3352,7 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('history')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] ${
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] ${
                   activeRightTab === 'history' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Lịch sử thao tác"
@@ -3324,12 +3361,12 @@ export const ImageEditorStudio: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveRightTab('ai')}
-                className={`flex-1 py-1.5 px-1 rounded-md text-center transition-all truncate text-[11px] flex items-center justify-center gap-1 font-semibold ${
-                  activeRightTab === 'ai' ? 'btn-primary font-medium shadow-xs text-purple-300' : 'text-purple-400 hover:text-purple-300 hover:bg-surface-hover'
+                className={`shrink-0 py-1.5 px-2 rounded-md text-center transition-all whitespace-nowrap text-[11px] flex items-center justify-center gap-1 font-semibold ${
+                  activeRightTab === 'ai' ? 'btn-primary font-medium shadow-xs' : 'text-secondary hover:text-primary hover:bg-surface-hover'
                 }`}
                 title="Chỉnh sửa & Xóa vật thể bằng AI"
               >
-                <Sparkles className="w-3 h-3 text-purple-400" />
+                <Sparkles className="w-3 h-3" />
                 <span>AI Studio</span>
               </button>
             </div>
@@ -3981,9 +4018,9 @@ export const ImageEditorStudio: React.FC = () => {
                   <div className="p-3 bg-subtle/50 rounded-xl border border-default space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-primary flex items-center gap-1.5 text-xs">
-                        <Wand2 className="w-4 h-4 text-purple-400" /> Xóa vật thể AI (Inpaint)
+                        <Wand2 className="w-4 h-4 text-primary" /> Xóa vật thể AI (Inpaint)
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 font-mono">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-active text-secondary border border-default font-mono">
                         Magic Eraser
                       </span>
                     </div>
@@ -4063,7 +4100,7 @@ export const ImageEditorStudio: React.FC = () => {
                         onClick={handleExecuteInpaint}
                         disabled={isApplyingInpaint || !maskHasContent}
                         title="Thực hiện xóa vật thể và tự động tái tạo nền"
-                        className="w-full py-2 mt-2 font-medium rounded-lg cursor-pointer shadow-md bg-purple-600 hover:bg-purple-700 text-white flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-xs"
+                        className="w-full py-2 mt-2 font-medium rounded-lg cursor-pointer shadow-md btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-xs"
                       >
                         {isApplyingInpaint ? (
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
@@ -4222,7 +4259,7 @@ export const ImageEditorStudio: React.FC = () => {
                         title="Phong cách Anime: Cel-shading và viền vẽ hoạt hình rực rỡ"
                         className="py-2 px-2.5 rounded-lg bg-surface hover:bg-subtle border border-default hover:border-strong transition-all flex items-center gap-2 cursor-pointer text-left disabled:opacity-50"
                       >
-                        <Paintbrush className="w-4 h-4 text-purple-400 shrink-0" />
+                        <Paintbrush className="w-4 h-4 text-primary shrink-0" />
                         <span className="text-[11px] font-medium text-primary truncate whitespace-nowrap">Ảnh Anime</span>
                       </button>
 
@@ -4347,9 +4384,9 @@ export const ImageEditorStudio: React.FC = () => {
               </Button>
               <button
                 onClick={handleCreateNewCanvas}
-                className="btn-primary flex flex-col items-center justify-center px-4 py-2 rounded-xl text-xs font-medium shadow-md hover:scale-105 transition-all cursor-pointer"
+                className="btn-primary flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium shadow-md hover:scale-105 transition-all cursor-pointer"
               >
-                <Plus className="w-4 h-4 mb-0.5" />
+                <Plus className="w-4 h-4" />
                 <span>Tạo Canvas</span>
               </button>
             </div>

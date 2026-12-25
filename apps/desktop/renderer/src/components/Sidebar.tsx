@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Home,
+  FileType2,
   Grid,
   Image as ImageIcon,
   FileText,
@@ -28,7 +29,7 @@ interface SidebarProps {
   activeTaskCount?: number;
 }
 
-export const NAV_ORDER: NavItem[] = ['home', 'all', 'image_studio', 'image', 'pdf', 'media', 'audio', 'file', 'dev', 'batch', 'workflow', 'history', 'settings'];
+export const NAV_ORDER: NavItem[] = ['home', 'all', 'image_studio', 'office', 'image', 'pdf', 'media', 'audio', 'file', 'dev', 'batch', 'workflow', 'history', 'settings'];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentScreen,
@@ -101,6 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       titleKey: 'nav.section_tools',
       items: [
+        { id: 'office', labelKey: 'nav.office', icon: FileType2 },
         { id: 'image', labelKey: 'nav.image', icon: ImageIcon },
         { id: 'pdf', labelKey: 'nav.pdf', icon: FileText },
         { id: 'media', labelKey: 'nav.media', icon: Video },

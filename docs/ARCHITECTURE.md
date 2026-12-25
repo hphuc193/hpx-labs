@@ -1,7 +1,7 @@
-# Kiến Trúc Hệ Thống HPhuc Toolkit (System Architecture)
+# Kiến Trúc Hệ Thống HPX labs (System Architecture)
 
 ## 1. Giới thiệu tổng quan
-**HPhuc Toolkit** là bộ ứng dụng desktop tất-cả-trong-một (All-in-one Desktop File Utility) tập trung vào xử lý tệp tin cục bộ (Local-first), quyền riêng tư tuyệt đối (Privacy by default), miễn phí và không phụ thuộc vào bất kỳ dịch vụ đám mây hay tài khoản bắt buộc nào.
+**HPX labs** là bộ ứng dụng desktop tất-cả-trong-một (All-in-one Desktop File Utility) tập trung vào xử lý tệp tin cục bộ (Local-first), quyền riêng tư (Privacy by default), miễn phí và không phụ thuộc vào bất kỳ dịch vụ đám mây hay tài khoản bắt buộc nào.
 
 ## 2. Lựa chọn công nghệ & Đánh giá môi trường
 
@@ -14,10 +14,10 @@
 
 ### 2.2. Quyết định kiến trúc (Architectural Decision)
 Để đảm bảo ứng dụng chạy mượt mà, giao diện tinh tế chuẩn Material 3 Soft-minimal, hỗ trợ đầy đủ các tính năng xem trước tệp tin (video, audio, hình ảnh, tài liệu) và đóng gói ra tệp thực thi Windows độc lập (.exe):
-1. **Frontend**: **Electron + React 18 + TypeScript + Vite + Tailwind CSS**.
+1. **Frontend**: **Electron + React 19 + TypeScript + Vite + Tailwind CSS**.
    - Cung cấp trải nghiệm desktop native: điều khiển cửa sổ mượt mà, kéo thả tệp tin (drag-and-drop), xem trước hình ảnh/âm thanh/video trực tiếp không cần trung gian, phím tắt toàn cục, Command Palette (`Ctrl+K`), Theme sáng/tối/hệ thống, đa ngôn ngữ (Tiếng Việt & English).
 2. **Task Engine & Core Services**:
-   - **Python Worker (`services/python_worker/`)**: Xử lý chuyên sâu về hình ảnh (Pillow, OpenCV), tách nền AI offline (`rembg` ONNX), xử lý tài liệu PDF (PyMuPDF / PyPDF), trích xuất OCR, tạo mã QR, định dạng YAML/SQL.
+   - **Python Worker (`services/python_worker/`)**: Xử lý chuyên sâu về hình ảnh (Pillow, OpenCV), tách nền AI offline (`rembg` ONNX), xử lý tài liệu PDF (PyMuPDF / PyPDF), OCR bằng Windows OCR, tạo mã QR, định dạng YAML/SQL.
    - **FFmpeg Media Engine (`services/media_processing/`)**: Xử lý video/audio (chuyển đổi định dạng, nén, cắt nối, trích xuất âm thanh/khung hình, tạo GIF).
    - **Native Node.js Utilities (`services/file_utilities/` & `services/developer_tools/`)**: Xử lý tốc độ cao cho tiện ích tệp tin (đổi tên hàng loạt, mã băm SHA-256/SHA-512, nén/giải nén ZIP chống lỗ hổng Zip Slip, tìm tệp trùng lặp, giải mã JWT, Base64).
 3. **Giao tiếp IPC (Inter-Process Communication)**:
@@ -33,7 +33,7 @@ hphuc-toolkit/
 │   └── desktop/                # Ứng dụng Electron & giao diện React
 │       ├── main/               # Electron Main process (IPC, window, file dialogs)
 │       ├── preload/            # Preload scripts (ContextBridge an toàn)
-│       └── renderer/           # Giao diện người dùng React 18 + Tailwind
+│       └── renderer/           # Giao diện người dùng React 19 + Tailwind
 ├── packages/
 │   ├── shared_models/          # Schema và định nghĩa kiểu dữ liệu (TypeScript & Python)
 │   ├── shared_ui/              # Các thành phần UI dùng chung (Buttons, Modals, Cards, Dropzones)
@@ -51,7 +51,13 @@ hphuc-toolkit/
 ```
 
 ## 4. Nguyên tắc bảo mật & quyền riêng tư
-1. **100% Cục bộ & Ngoại tuyến**: Không tải tệp của người dùng lên bất kỳ máy chủ nào.
+1. **Cục bộ mặc định**: Tệp được xử lý trên máy. Ngoại lệ là các dịch vụ giọng nói trực tuyến, liệt kê trong [SECURITY.md](SECURITY.md).
 2. **An toàn tiến trình (Safe Process Execution)**: Không sử dụng ghép chuỗi shell command (không dùng `shell: true`), luôn truyền danh sách tham số đã được kiểm duyệt.
 3. **Chống Path Traversal**: Kiểm tra nghiêm ngặt đường dẫn khi giải nén tệp lưu trữ ZIP và tạo tệp đầu ra.
 4. **Bảo vệ tệp gốc**: Không bao giờ ghi đè tệp gốc trừ khi người dùng chỉ định rõ ràng; hỗ trợ cơ chế tự động đổi tên chống trùng lặp.
+
+## 5. Bổ sung trong 2.0.0
+- **Biểu mẫu theo mô tả:** `lib/toolSpecs.ts` khai báo tệp nhận vào, trường nhập và tham số của mỗi công cụ. `ToolPanel.tsx` dựng giao diện, xem trước và chạy từ mô tả đó.
+- **Xem trước:** `services/system/preview.py` chạy đúng tác vụ thật trên tệp tạm (video và âm thanh lấy 6 giây, PDF lấy 20 trang đầu), rồi trả về ảnh trang, bảng hoặc đoạn phát thử.
+- **Office:** `services/office_processing/`. Có Microsoft Office thì gọi qua COM, không có thì dùng python-docx, openpyxl và ReportLab.
+- **Cập nhật:** `main/updater.cjs` dùng electron-updater với GitHub Releases, trạng thái được đẩy tới nút trên thanh tiêu đề qua `update:state`.

@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Sparkles,
   Zap,
+  FileType2,
   ArrowRight,
   CheckCircle2,
   XCircle,
   Ban,
-  HardDrive,
   Star,
   X,
   FolderOpen,
@@ -19,8 +19,9 @@ import { Button } from '../components/ui/Button';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { useAppState, useNavIntent } from '../contexts/AppStateContext';
+import { FileBadge } from '../components/FileBadge';
 import { Logo } from '../components/Logo';
-import { TOOLS, getTool, suggestToolsForFiles, actionLabel, ToolDef } from '../lib/toolRegistry';
+import { TOOLS, FEATURED, getTool, suggestToolsForFiles, actionLabel, ToolDef } from '../lib/toolRegistry';
 import { api, pathsFromDrop, AppInfo } from '../lib/api';
 import { basename, formatBytes, formatDuration, relativeTime } from '../lib/format';
 
@@ -40,7 +41,7 @@ const ToolTile: React.FC<{ tool: ToolDef; onOpen: () => void; isFav: boolean; on
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
       className="group relative p-3.5 rounded-xl bg-surface hover:bg-surface-hover border border-default hover:border-hover transition-all cursor-pointer flex items-start gap-3"
     >
-      <div className="w-8 h-8 rounded-lg bg-subtle border border-default flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+      <div className="w-8 h-8 rounded-lg bg-subtle border border-default flex items-center justify-center shrink-0" style={{ color: `var(--tone-${tool.group})` }}>
         <Icon className="w-4 h-4" />
       </div>
       <div className="min-w-0 flex-1 pr-5">
@@ -112,7 +113,7 @@ export const HomeScreen: React.FC = () => {
     };
   }, [history]);
 
-  const newTools = TOOLS.filter((x) => x.isNew);
+  const newTools = FEATURED.map(getTool).filter(Boolean) as ToolDef[];
 
   return (
     <div className="space-y-7 max-w-5xl mx-auto pb-12">
@@ -126,7 +127,7 @@ export const HomeScreen: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">HPX labs</h1>
               <span className="px-2 py-0.5 rounded-full bg-subtle border border-default text-[10px] font-mono text-muted font-medium">
-                v{info?.version || '1.5.0'}
+                {info ? `v${info.version}` : ''}
               </span>
             </div>
             <p className="text-secondary text-xs sm:text-sm font-medium leading-snug">{t('home.hero_line1')}</p>
@@ -136,7 +137,10 @@ export const HomeScreen: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
-          <Button variant="primary" size="md" onClick={() => navigate('batch')} icon={<Zap className="w-3.5 h-3.5" />} className="flex-1 sm:flex-none">
+          <Button variant="primary" size="md" onClick={() => navigate('office')} icon={<FileType2 className="w-3.5 h-3.5" />} className="flex-1 sm:flex-none">
+            {t('nav.office')}
+          </Button>
+          <Button variant="outline" size="md" onClick={() => navigate('batch')} icon={<Zap className="w-3.5 h-3.5" />} className="flex-1 sm:flex-none">
             {t('home.quick_batch')}
           </Button>
           <Button variant="outline" size="md" onClick={() => navigate('workflow')} icon={<Sparkles className="w-3.5 h-3.5" />} className="flex-1 sm:flex-none">
@@ -171,8 +175,10 @@ export const HomeScreen: React.FC = () => {
             }`}
           >
             <div className="max-w-md mx-auto space-y-2.5">
-              <div className="w-10 h-10 rounded-lg bg-surface border border-default flex items-center justify-center mx-auto text-secondary">
-                <HardDrive className="w-5 h-5" />
+              <div className="flex justify-center items-end gap-1.5 pb-1">
+                {['docx', 'xlsx', 'pdf', 'png', 'mp4', 'mp3'].map((e) => (
+                  <FileBadge key={e} ext={e} size={28} />
+                ))}
               </div>
               <h3 className="text-xs font-semibold text-primary">{t('home.smart_drop')}</h3>
               <p className="text-[11px] text-muted">{t('home.smart_drop_desc')}</p>
@@ -219,7 +225,9 @@ export const HomeScreen: React.FC = () => {
                           }}
                           className="p-2.5 rounded-lg border border-default hover:border-hover bg-subtle hover:bg-surface-hover text-left flex items-center gap-2.5 cursor-pointer transition-colors"
                         >
-                          <Icon className="w-4 h-4 text-primary shrink-0" />
+                          <span style={{ color: `var(--tone-${tool.group})` }}>
+                            <Icon className="w-4 h-4 shrink-0" />
+                          </span>
                           <span className="text-[11px] font-medium text-primary truncate">{tool.name[language]}</span>
                         </button>
                       );
@@ -237,7 +245,7 @@ export const HomeScreen: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { icon: Activity, label: t('home.stat_today'), value: String(stats.today) },
-            { icon: CheckCircle2, label: t('home.stat_success'), value: stats.successRate === null ? '—' : `${stats.successRate}%` },
+            { icon: CheckCircle2, label: t('home.stat_success'), value: stats.successRate === null ? '-' : `${stats.successRate}%` },
             { icon: TrendingDown, label: t('home.stat_saved'), value: formatBytes(stats.saved) },
             { icon: FileStack, label: t('home.stat_total'), value: String(stats.total) }
           ].map((s) => {
@@ -248,7 +256,7 @@ export const HomeScreen: React.FC = () => {
                   <Icon className="w-3.5 h-3.5" />
                   {s.label}
                 </div>
-                <p className="text-lg font-semibold text-primary mt-1 font-mono tracking-tight">{s.value}</p>
+                <p className="text-lg font-semibold text-primary mt-1 tracking-tight tabular-nums">{s.value}</p>
               </div>
             );
           })}
@@ -258,7 +266,7 @@ export const HomeScreen: React.FC = () => {
       {/* Favorites */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+          <h2 className="text-xs font-semibold text-secondary flex items-center gap-1.5">
             <Star className="w-3.5 h-3.5" /> {t('home.favorites')}
           </h2>
           <button onClick={() => navigate('all')} className="text-xs text-primary hover:text-muted flex items-center gap-1 font-medium cursor-pointer">
@@ -279,7 +287,7 @@ export const HomeScreen: React.FC = () => {
 
       {recents.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider">{t('home.recent_tools')}</h2>
+          <h2 className="text-xs font-semibold text-secondary">{t('home.recent_tools')}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {recents.map((tool) => (
               <ToolTile key={tool.id} tool={tool} onOpen={() => openTool(tool)} isFav={false} onToggleFav={() => toggleFavorite(tool.id)} />
@@ -291,7 +299,7 @@ export const HomeScreen: React.FC = () => {
       {/* What's new */}
       {newTools.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
+          <h2 className="text-xs font-semibold text-secondary flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> {t('home.whats_new')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -312,7 +320,7 @@ export const HomeScreen: React.FC = () => {
       {history.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-muted uppercase tracking-wider">{t('home.recent_tasks')}</h2>
+            <h2 className="text-xs font-semibold text-secondary">{t('home.recent_tasks')}</h2>
             <button onClick={() => navigate('history')} className="text-xs text-primary hover:text-muted font-medium cursor-pointer">
               {t('action.view_all')}
             </button>
@@ -333,8 +341,8 @@ export const HomeScreen: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-xs text-primary truncate font-medium">{task.label || actionLabel(task.action, language)}</p>
                     <p className="text-[11px] text-muted truncate">
-                      {relativeTime(task.startTime, language)} · {formatDuration(task.durationMs)}
-                      {task.outputFiles?.[0] ? ` · ${basename(task.outputFiles[0])}` : ''}
+                      {relativeTime(task.startTime, language)}, {formatDuration(task.durationMs)}
+                      {task.outputFiles?.[0] ? `, ${basename(task.outputFiles[0])}` : ''}
                     </p>
                   </div>
                 </div>

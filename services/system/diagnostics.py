@@ -52,6 +52,10 @@ def run_diagnostics() -> Dict[str, Any]:
         _check_module("NumPy", "numpy", "numpy", "Tính toán ma trận", True),
         _check_module("PyMuPDF", "fitz", "pymupdf", "Đọc, nén, đóng dấu PDF", True),
         _check_module("pypdf", "pypdf", "pypdf", "Ghép, tách, mã hóa PDF", True),
+        _check_module("python-docx", "docx", "python-docx", "Đọc và ghi Word", True),
+        _check_module("openpyxl", "openpyxl", "openpyxl", "Đọc và ghi Excel", True),
+        _check_module("python-pptx", "pptx", "python-pptx", "Tạo PowerPoint", True),
+        _check_module("pdf2docx", "pdf2docx", "pdf2docx", "PDF sang Word", True),
         _check_module("rembg", "rembg", "rembg", "Tách nền AI (U2-Net)", False),
         _check_module("ONNX Runtime", "onnxruntime", "onnxruntime", "Chạy mô hình AI cục bộ", False),
         _check_module("pydub", "pydub", "pydub", "Xử lý âm thanh", True),
@@ -75,12 +79,27 @@ def run_diagnostics() -> Dict[str, Any]:
         "purpose": "Đọc thông tin media", "required": True,
         "install_hint": None if ffprobe else "Đi kèm bộ cài FFmpeg",
     })
-    tesseract = shutil.which("tesseract")
+    try:
+        from services.image_processing import ocr_ops
+        langs = [str(x.get("tag") or x.get("name")) if isinstance(x, dict) else str(x) for x in ocr_ops.languages()["languages"] if x]
+    except Exception:
+        langs = []
     checks.append({
-        "id": "tesseract", "name": "Tesseract OCR", "available": bool(tesseract), "version": None,
-        "purpose": "Nhận dạng chữ (OCR) — tùy chọn", "required": False,
-        "install_hint": None if tesseract else "winget install UB-Mannheim.TesseractOCR",
+        "id": "windows_ocr", "name": "Windows OCR", "available": bool(langs), "version": ", ".join(langs) or None,
+        "purpose": "Đọc chữ trong ảnh và PDF scan. Thêm ngôn ngữ trong Cài đặt Windows > Ngôn ngữ", "required": False,
+        "install_hint": None if langs else "Cài gói OCR trong Cài đặt Windows > Thời gian và ngôn ngữ > Ngôn ngữ",
     })
+    for app in ("Word", "Excel", "PowerPoint"):
+        try:
+            from services.office_processing import office_ops
+            have = office_ops.office_available(app.lower())
+        except Exception:
+            have = False
+        checks.append({
+            "id": f"ms_{app.lower()}", "name": f"Microsoft {app}", "available": have, "version": None,
+            "purpose": "Chuyển sang PDF giống bản in. Không có thì dùng bộ dựng trang tích hợp" if app != "PowerPoint" else "Cần cho PowerPoint sang PDF",
+            "required": False, "install_hint": None,
+        })
 
     missing_required = [c["name"] for c in checks if c["required"] and not c["available"]]
     return {

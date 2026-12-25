@@ -52,6 +52,27 @@ const STORAGE_KEY = 'hpx_workflows_v2';
 
 const TEMPLATES = (lang: 'vi' | 'en'): Workflow[] => [
   {
+    id: 'tpl_contract',
+    builtin: true,
+    name: lang === 'vi' ? 'Hợp đồng Word thành PDF' : 'Word contract to PDF',
+    description: lang === 'vi' ? 'Word → PDF → đánh số trang → nén' : 'Word → PDF → page numbers → compress',
+    steps: [newStep('word.to_pdf'), newStep('pdf.page_numbers'), newStep('pdf.compress', { level: 'light' })]
+  },
+  {
+    id: 'tpl_excel_report',
+    builtin: true,
+    name: lang === 'vi' ? 'Báo cáo Excel gọn gàng' : 'Tidy Excel report',
+    description: lang === 'vi' ? 'Làm sạch dữ liệu → PDF' : 'Clean data → PDF',
+    steps: [newStep('excel.clean'), newStep('excel.to_pdf')]
+  },
+  {
+    id: 'tpl_scan_word',
+    builtin: true,
+    name: lang === 'vi' ? 'Bản scan thành Word' : 'Scan to Word',
+    description: lang === 'vi' ? 'Đọc chữ OCR → Word chỉnh sửa được' : 'OCR → editable Word',
+    steps: [newStep('pdf.ocr'), newStep('pdf.to_word')]
+  },
+  {
     id: 'tpl_ecommerce',
     builtin: true,
     name: lang === 'vi' ? 'Ảnh sản phẩm TMĐT' : 'E-commerce product photos',
@@ -403,7 +424,7 @@ export const WorkflowsScreen: React.FC = () => {
             <div className="flex gap-2">
               <select value={addType} onChange={(e) => setAddType(e.target.value)} className="field flex-1" aria-label={t('workflow.add_step')}>
                 <option value="">{t('workflow.add_step_placeholder')}</option>
-                {(['image', 'pdf', 'video', 'audio'] as MediaKind[]).map((k) => {
+                {(['word', 'excel', 'pdf', 'image', 'video', 'audio'] as MediaKind[]).map((k) => {
                   const list = compatibleAdds.filter((d) => d.kind === k);
                   if (!list.length) return null;
                   return (

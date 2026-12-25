@@ -45,6 +45,18 @@ export interface FileStat {
 
 type Unsubscribe = () => void;
 
+export interface UpdateState {
+  status: 'disabled' | 'idle' | 'checking' | 'latest' | 'available' | 'downloading' | 'ready' | 'error';
+  currentVersion: string;
+  version?: string;
+  percent?: number;
+  bytesPerSecond?: number;
+  notes?: string;
+  error?: string;
+  portable?: boolean;
+  checkedAt?: number;
+}
+
 export interface DesktopApi {
   pickFiles(options?: any): Promise<{ canceled: boolean; filePaths: string[] }>;
   saveDialog(options?: any): Promise<{ canceled: boolean; filePath?: string }>;
@@ -73,6 +85,11 @@ export interface DesktopApi {
   cleanTemp(): Promise<{ removed: number; freedBytes: number }>;
   openLogsFolder(): Promise<boolean>;
   onOpenFiles(cb: (files: string[]) => void): Unsubscribe;
+  getUpdate(): Promise<UpdateState>;
+  checkUpdate(): Promise<UpdateState>;
+  downloadUpdate(): Promise<UpdateState>;
+  restartToUpdate(): Promise<boolean>;
+  onUpdate(cb: (s: UpdateState) => void): Unsubscribe;
   [key: string]: any;
 }
 

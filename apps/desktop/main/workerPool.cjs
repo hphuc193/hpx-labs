@@ -1,5 +1,5 @@
 /**
- * WorkerPool — quản lý các tiến trình Python worker bền vững.
+ * WorkerPool: quản lý các tiến trình Python worker bền vững.
  *
  * - Mỗi worker xử lý tuần tự một tác vụ tại một thời điểm qua giao thức JSON-lines.
  * - Số worker tối đa = maxParallel (đọc lại mỗi lần cần tạo worker mới).

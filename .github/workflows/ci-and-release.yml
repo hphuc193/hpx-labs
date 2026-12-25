@@ -145,6 +145,7 @@ jobs:
           npx --yes @electron/asar list "dist-release/win-unpacked/resources/app.asar" | Out-File asar-list.txt
           if (-not (Select-String -Path asar-list.txt -Pattern '\\dist\\index.html' -Quiet)) { throw "app.asar is missing dist/index.html" }
           if (-not (Test-Path "dist-release/win-unpacked/resources/worker/worker.exe")) { throw "Packaged app is missing worker.exe" }
+          if (-not (Test-Path "dist-release/latest.yml")) { throw "latest.yml is missing - installed apps could not update themselves" }
 
       - name: Generate SHA256SUMS.txt
         shell: pwsh
@@ -162,5 +163,7 @@ jobs:
           files: |
             dist-release/*.exe
             dist-release/*.zip
+            dist-release/latest.yml
+            dist-release/*.blockmap
             dist-release/SHA256SUMS.txt
           generate_release_notes: true

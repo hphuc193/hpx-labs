@@ -24,11 +24,11 @@ export const Button: React.FC<ButtonProps> = ({
   }[size];
 
   const variantClasses = {
-    primary: 'btn-primary shadow-sm hover:opacity-90',
+    primary: 'btn-primary',
     secondary: 'btn-secondary',
     outline: 'bg-transparent border border-default text-primary hover:bg-surface-hover',
     ghost: 'bg-transparent text-secondary hover:text-primary hover:bg-surface-hover',
-    danger: 'bg-red-600/10 border border-red-500/30 text-red-400 hover:bg-red-600/20'
+    danger: 'bg-[var(--danger-subtle)] border border-[var(--danger)]/40 text-[var(--danger)] hover:border-[var(--danger)]'
   }[variant];
 
   return (
@@ -42,7 +42,7 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         icon && <span className="shrink-0">{icon}</span>
       )}
-      {children && <span>{children}</span>}
+      {children && <span className="inline-flex items-center gap-1.5 whitespace-nowrap">{children}</span>}
     </button>
   );
 };

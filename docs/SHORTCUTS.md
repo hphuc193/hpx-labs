@@ -1,6 +1,6 @@
 # Bảng Tra Cứu Phím Tắt Image Studio & Toàn Hệ Thống (Keyboard Shortcuts Reference)
 
-Tài liệu này ghi nhận đầy đủ tất cả các phím tắt và thao tác chuột tiện dụng trên **Image Studio** và toàn bộ ứng dụng **HPhuc Toolkit**.
+Tài liệu này ghi nhận đầy đủ tất cả các phím tắt và thao tác chuột tiện dụng trên **Image Studio** và toàn bộ ứng dụng **HPX labs**.
 
 ---
 
@@ -9,14 +9,14 @@ Tài liệu này ghi nhận đầy đủ tất cả các phím tắt và thao t�
 | Phím tắt | Thao tác | Mô tả |
 |---|---|---|
 | `Ctrl + K` | Bảng lệnh (Command Palette) | Mở thanh tìm kiếm nhanh công cụ và hành động |
+| `Ctrl + 1` đến `Ctrl + 9` | Chuyển màn hình | Tổng quan, Tất cả công cụ, Image Editor, Word Excel PDF, Hình ảnh, PDF, Video, Âm thanh, Tiện ích tệp |
 | `Ctrl + ,` | Cài đặt ứng dụng | Mở màn hình tùy biến giao diện, ngôn ngữ, hiệu năng |
 | `Ctrl + H` | Lịch sử tác vụ | Mở trang kiểm tra trạng thái và lịch sử xử lý tệp |
-| `Ctrl + ?` | Bảng phím tắt | Hiển thị hộp thoại hướng dẫn phím tắt |
+| `Ctrl + /` | Bảng phím tắt | Hiển thị hộp thoại hướng dẫn phím tắt |
 | `Escape` | Hủy thao tác | Đóng nhanh modal, hủy chọn hoặc thoát công cụ |
+| `Ctrl + O` / `Ctrl + N` / `Ctrl + S` | Image Studio | Mở ảnh, tạo canvas mới, lưu dự án `.hptimg` |
 | `Ctrl + Z` | Hoàn tác (Undo) | Quay lại trạng thái chỉnh sửa trước đó |
 | `Ctrl + Y` / `Ctrl + Shift + Z` | Làm lại (Redo) | Đi tới trạng thái chỉnh sửa kế tiếp |
-| `Ctrl + S` | Lưu dự án | Lưu dự án chỉnh sửa ảnh định dạng `.hptimg` |
-| `Ctrl + O` | Mở ảnh | Chọn tệp ảnh từ máy tính để bắt đầu biên tập |
 
 ---
 

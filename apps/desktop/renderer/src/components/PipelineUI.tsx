@@ -141,7 +141,7 @@ export const JobList: React.FC<{ jobs: BatchJob[]; startedAt?: number | null; fi
           <div className="p-2.5 rounded-lg bg-subtle border border-default">
             <p className="text-[10px] text-muted">{t('result.saved_percent')}</p>
             <p className={`text-xs font-mono font-semibold ${s.saved > 0 ? 'text-[var(--success)]' : 'text-primary'}`}>
-              {s.saved > 0 ? `${formatBytes(s.saved)} (${Math.round((s.saved / s.inBytes) * 100)}%)` : '—'}
+              {s.saved > 0 ? `${formatBytes(s.saved)} (${Math.round((s.saved / s.inBytes) * 100)}%)` : '-'}
             </p>
           </div>
         </div>

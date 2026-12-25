@@ -25,7 +25,7 @@ def get_pdf_info(input_path: str) -> Dict[str, Any]:
         "producer": metadata.get("producer", "")
     }
 
-def merge_pdfs(file_list: List[str], output_path: str) -> Dict[str, Any]:
+def merge_pdfs(file_list: List[str], output_path: str, bookmarks: bool = False) -> Dict[str, Any]:
     if not file_list:
         raise ValueError("Danh sách tệp rỗng.")
     
@@ -36,8 +36,11 @@ def merge_pdfs(file_list: List[str], output_path: str) -> Dict[str, Any]:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Tệp không tồn tại: {file_path}")
         reader = pypdf.PdfReader(file_path)
-        for page in reader.pages:
-            writer.add_page(page)
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise ValueError(f"PDF có mật khẩu: {os.path.basename(file_path)}. Hãy gỡ mật khẩu trước khi ghép.")
+        title = os.path.splitext(os.path.basename(file_path))[0]
+        # append() keeps the documents' own bookmarks and links
+        writer.append(reader, outline_item=title if bookmarks else None, import_outline=True)
             
     with open(output_path, "wb") as f_out:
         writer.write(f_out)
@@ -146,7 +149,7 @@ _PDF_COMPRESS_LEVELS = {
 def compress_pdf(input_path: str, output_path: str, level: str = "balanced") -> Dict[str, Any]:
     """
     Nén PDF. Ngoài việc dọn đối tượng thừa, các mức light/balanced/strong
-    sẽ lấy mẫu lại (downsample) và nén JPEG các ảnh nhúng — hiệu quả cao với PDF scan.
+    sẽ lấy mẫu lại (downsample) và nén JPEG các ảnh nhúng, hiệu quả cao với PDF scan.
     """
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     level = level if level in _PDF_COMPRESS_LEVELS else "balanced"

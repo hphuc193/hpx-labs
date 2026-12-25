@@ -35,6 +35,8 @@ if BASE_DIR not in sys.path:
 
 import importlib
 
+from services.python_worker import extra_actions
+
 
 class _LazyModule:
     """Import module chỉ khi được dùng lần đầu: worker khởi động nhanh, tác vụ nhẹ không phải chờ OpenCV/pydub."""
@@ -84,6 +86,9 @@ def report_progress(percent: int, message: str):
         pass
 
 def handle_action(action: str, params: Dict[str, Any]) -> Any:
+    if extra_actions.supports(action):
+        return extra_actions.handle(action, params, report_progress, handle_action)
+
     # 1. System & Health
     if action == "ping":
         return {"pong": True, "python_version": sys.version}
@@ -180,7 +185,8 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
     elif action == "pdf:merge":
         return pdf_ops.merge_pdfs(
             params["file_list"],
-            params["output_path"]
+            params["output_path"],
+            bool(params.get("bookmarks", False))
         )
     elif action == "pdf:split":
         return {"output_files": pdf_ops.split_pdf(
@@ -226,6 +232,9 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
             int(params.get("start_number", 1))
         )
     elif action == "pdf:images_to_pdf":
+        if params.get("page_size", "image") != "image":
+            from services.pdf_processing.pdf_extra import images_to_pages
+            return images_to_pages(params["image_paths"], params["output_path"], params["page_size"], float(params.get("margin_mm") or 0), report_progress)
         return pdf_ops.images_to_pdf(
             params["image_paths"],
             params["output_path"]
@@ -265,7 +274,9 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
             params.get("resolution"),
             int(params.get("crf", 23)),
             params.get("preset", "medium"),
-            bool(params.get("remove_audio", False))
+            bool(params.get("remove_audio", False)),
+            int(params.get("fps") or 0),
+            progress=report_progress
         )
     elif action == "media:trim":
         return ffmpeg_ops.trim_video(
@@ -273,7 +284,8 @@ def handle_action(action: str, params: Dict[str, Any]) -> Any:
             params["output_path"],
             params["start_time"],
             params.get("duration"),
-            params.get("end_time")
+            params.get("end_time"),
+            precise=bool(params.get("precise", False))
         )
     elif action == "media:extract_audio":
         return ffmpeg_ops.extract_audio(

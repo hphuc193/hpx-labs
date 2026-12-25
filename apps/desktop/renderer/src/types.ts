@@ -2,6 +2,7 @@ export type NavItem =
   | 'home'
   | 'all'
   | 'image_studio'
+  | 'office'
   | 'image'
   | 'pdf'
   | 'media'

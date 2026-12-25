@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Sidebar, NAV_ORDER } from './components/Sidebar';
 import { Header } from './components/Header';
 import { CommandPalette } from './components/CommandPalette';
@@ -16,6 +16,7 @@ import { AppStateProvider, useAppState } from './contexts/AppStateContext';
 import { api, pathsFromDrop } from './lib/api';
 
 const ImageEditorStudio = lazy(() => import('./screens/ImageEditorStudio').then((m) => ({ default: m.ImageEditorStudio })));
+const OfficeToolsScreen = lazy(() => import('./screens/OfficeToolsScreen').then((m) => ({ default: m.OfficeToolsScreen })));
 const ImageToolsScreen = lazy(() => import('./screens/ImageToolsScreen').then((m) => ({ default: m.ImageToolsScreen })));
 const PdfToolsScreen = lazy(() => import('./screens/PdfToolsScreen').then((m) => ({ default: m.PdfToolsScreen })));
 const MediaToolsScreen = lazy(() => import('./screens/MediaToolsScreen').then((m) => ({ default: m.MediaToolsScreen })));
@@ -45,6 +46,9 @@ const AppContent: React.FC = () => {
   const [isCommandOpen, setIsCommandOpen] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
   const [windowDrag, setWindowDrag] = useState(false);
+
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -111,7 +115,8 @@ const AppContent: React.FC = () => {
       if (e.defaultPrevented) return;
       e.preventDefault();
       const files = pathsFromDrop(e);
-      if (files.length) navigate('home', { files });
+      const toStudio = screenRef.current === 'image_studio' && /\.(png|jpe?g|webp|bmp|gif)$/i.test(files[0] || '');
+      if (files.length) navigate(toStudio ? 'image_studio' : 'home', { files });
     };
     window.addEventListener('dragover', onOver);
     window.addEventListener('dragenter', onEnter);
@@ -166,6 +171,7 @@ const AppContent: React.FC = () => {
                 {screen === 'home' && <HomeScreen />}
                 {screen === 'all' && <AllToolsScreen />}
                 {screen === 'image_studio' && <ImageEditorStudio />}
+                {screen === 'office' && <OfficeToolsScreen />}
                 {screen === 'image' && <ImageToolsScreen />}
                 {screen === 'pdf' && <PdfToolsScreen />}
                 {screen === 'media' && <MediaToolsScreen />}

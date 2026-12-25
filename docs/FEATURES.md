@@ -1,107 +1,166 @@
-# Bảng tính năng HPX labs
+# Bảng tính năng HPX labs 2.0.0
 
-Tài liệu này liệt kê các tính năng có trong giao diện của **HPX labs**. Những phần chỉ có trong mã nguồn mà chưa có giao diện được ghi riêng ở [mục 7](#7-chưa-có-trong-giao-diện).
+106 công cụ có trong giao diện, lấy từ `apps/desktop/renderer/src/lib/toolRegistry.ts`.
 
----
+Điểm chung: xem trước kết quả trước khi lưu ở hầu hết công cụ xử lý tệp, chọn nơi lưu, không ghi đè tệp gốc, lịch sử tác vụ, và nút dùng tiếp kết quả cho công cụ khác.
 
-## 1. Công cụ Xử lý Hình ảnh & Image Studio (Image Tools & Studio)
-| Tính năng | Trạng thái | Ghi chú & Thư viện sử dụng |
-|---|---|---|
-| **Image Editor Studio** | Đã triển khai | Canvas tương tác, zoom/pan, cắt theo tỷ lệ, quản lý lớp, watermark kéo thả & xoay, lặp lưới, 15 bộ lọc phong cách, đồ thị màu, cọ vẽ, lưu dự án `.hptimg`, xuất PNG/JPG/WebP |
-| AI Studio trong Image Editor | Đã triển khai | Xóa vật thể (OpenCV inpainting) và chỉnh sửa theo câu lệnh hoặc 1-Click, chạy cục bộ |
-| Chuyển đổi định dạng ảnh (PNG, JPG, WebP, BMP, TIFF, ICO) | Đã triển khai | Hỗ trợ chất lượng nén, bảo toàn kênh trong suốt (Alpha channel) |
-| Nén tối ưu dung lượng ảnh (JPEG, PNG, WebP) | Đã triển khai | Cho phép chọn thanh trượt chất lượng & tính tỷ lệ giảm dung lượng |
-| Chỉnh sửa ảnh cơ bản (Resize, Crop, Rotate, Flip) | Đã triển khai | Giữ nguyên tỷ lệ khung hình hoặc nhập kích thước tùy chỉnh |
-| Bộ lọc màu & Hiệu ứng (Brightness, Contrast, Saturation, Blur, Sharpen, Grayscale) | Đã triển khai | Dùng Pillow & OpenCV |
-| Tách nền AI (Background Removal) | Đã triển khai | Chạy cục bộ bằng `rembg`; cần mạng để tải mô hình trong lần dùng đầu tiên |
-| Thay nền bằng màu | Đã triển khai | Chọn màu hex cho nền mới sau khi tách nền |
-| Đóng dấu bản quyền (Watermark) chuẩn Unicode | Đã triển khai | Hỗ trợ tiếng Việt đầy đủ (UTF-8 font resolver), góc xoay tùy chỉnh, chế độ lặp lưới (Tiled) |
-| Trích xuất bảng màu ảnh (Color Palette Extraction) | Đã triển khai | Trích xuất 5-8 màu chủ đạo và mã HEX/RGB |
-| Xem & Xóa siêu dữ liệu ảnh (EXIF Metadata) | Đã triển khai | Bảo vệ quyền riêng tư khi chia sẻ ảnh |
-| Chuyển đổi Image sang Base64 & ngược lại | Đã triển khai | Hỗ trợ xem trước và sao chép vào clipboard |
+## Word, Excel, PowerPoint (18)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Word sang PDF | Giữ phông chữ, bảng, ảnh. Dùng Microsoft Office nếu máy có cài |
+| PDF sang Word | Tạo tệp .docx chỉnh sửa được, giữ bố cục và bảng |
+| Word sang Excel | Lấy mọi bảng trong tài liệu, mỗi bảng một sheet |
+| Ghép tệp Word | Nối nhiều tài liệu thành một, giữ định dạng |
+| Tìm và thay trong Word | Thay chữ trong nhiều tệp cùng lúc, giữ nguyên định dạng |
+| Trộn thư từ Excel | Điền dữ liệu Excel vào mẫu Word, tạo hàng loạt văn bản |
+| Word sang Markdown, HTML, TXT | Xuất nội dung sạch cho web hoặc ghi chú |
+| Markdown, TXT sang Word, PDF | Biến ghi chú thành tài liệu có định dạng |
+| Excel sang PDF | Tự co cột vừa trang, chọn hướng giấy |
+| PDF sang Excel | Nhận diện bảng trong PDF và đổi số đúng kiểu |
+| Excel sang Word | Đưa bảng tính vào tài liệu Word |
+| Gộp tệp Excel | Mỗi tệp một sheet hoặc nối dòng theo tên cột |
+| Tách tệp Excel | Theo sheet, theo giá trị cột hoặc theo số dòng |
+| Làm sạch dữ liệu Excel | Xóa dòng trùng, ô trống, khoảng trắng thừa |
+| Đổi định dạng bảng tính | XLSX, XLS, CSV, TSV, JSON qua lại |
+| PowerPoint sang PDF | Xuất slide bằng PowerPoint trên máy |
+| PDF sang PowerPoint | Mỗi trang một slide, chữ nằm trong ghi chú |
+| Lấy ảnh trong tệp Office | Xuất ảnh gốc từ Word, Excel, PowerPoint |
 
-## 2. Công cụ PDF & Tài liệu (PDF & Document Tools)
-| Tính năng | Trạng thái | Ghi chú & Thư viện sử dụng |
-|---|---|---|
-| Ghép tệp PDF (Merge PDF) | Đã triển khai | Ghép nhiều tệp PDF theo thứ tự tùy chỉnh |
-| Tách tệp PDF (Split PDF) | Đã triển khai | Tách theo khoảng trang hoặc tách từng trang riêng biệt |
-| Trích xuất & Sắp xếp lại trang PDF | Đã triển khai | Lưới ảnh thu nhỏ: kéo thả đổi thứ tự, xoay 90°, xóa/khôi phục trang |
-| Đóng dấu chữ chìm PDF (Watermark) | Đã triển khai (v1.5.0) | Chữ chéo trang, độ mờ/màu/cỡ chữ, font Unicode được subset |
-| Đánh số trang PDF | Đã triển khai (v1.5.0) | 6 vị trí, định dạng "{n} / {total}", "Trang {n}"…, số bắt đầu |
-| Chuyển đổi Ảnh sang PDF (Images to PDF) | Đã triển khai | Ghép nhiều ảnh thành 1 tài liệu PDF chất lượng cao |
-| Chuyển đổi PDF sang Ảnh (PDF to Images) | Đã triển khai | Xuất các trang PDF ra định dạng PNG/JPG sắc nét |
-| Nén & Tối ưu hóa PDF | Đã triển khai | 4 mức (lossless/light/balanced/strong): nén lại ảnh nhúng + tối ưu cấu trúc; giữ bản gốc nếu không nhỏ hơn |
-| Đặt & Gỡ mật khẩu bảo vệ PDF | Đã triển khai | Mã hóa bảo vệ tài liệu; chỉ gỡ khi người dùng cung cấp mật khẩu hợp lệ |
-| Trích xuất văn bản từ PDF (Text Extraction) | Đã triển khai | Trích xuất toàn bộ nội dung text sạch ra tệp TXT |
+## PDF (18)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Ghép PDF | Nối nhiều tệp theo thứ tự tùy chọn |
+| Tách PDF | Theo dải trang hoặc từng trang |
+| Sắp xếp & Xoay trang PDF | Xem thu nhỏ, kéo đổi thứ tự, xoay, xóa trang |
+| Nhiều trang trên một tờ | In 2, 4, 6, 9 trang mỗi tờ A4 để tiết kiệm giấy |
+| Cắt lề PDF | Tự bỏ lề trắng để đọc dễ hơn trên màn hình nhỏ |
+| Chèn chữ ký, con dấu | Đặt ảnh chữ ký hoặc logo lên trang đã chọn |
+| Đóng dấu PDF | Chữ chìm chéo trang, hỗ trợ tiếng Việt |
+| Đánh số trang PDF | Vị trí, định dạng "1 / 10" |
+| Che thông tin nhạy cảm | Xóa thật tên, số điện thoại, mã số khỏi tệp |
+| Đọc chữ PDF scan (OCR) | Tạo PDF tìm kiếm được, Word hoặc TXT |
+| Thông tin tài liệu PDF | Sửa hoặc xóa tiêu đề, tác giả, từ khóa |
+| Ảnh sang PDF | Ghép ảnh thành một tài liệu |
+| PDF sang ảnh | Xuất trang PNG theo DPI |
+| Lấy ảnh trong PDF | Xuất ảnh gốc, bỏ qua icon nhỏ |
+| Trích xuất văn bản PDF | Xuất nội dung ra TXT |
+| Nén PDF | Nén lại ảnh nhúng, 4 mức chất lượng |
+| Đặt mật khẩu PDF | Mã hóa chống xem trái phép |
+| Gỡ mật khẩu PDF | Bỏ bảo vệ khi bạn có mật khẩu |
 
-## 3. Công cụ Âm thanh & Video (Audio & Video)
-| Tính năng | Trạng thái | Ghi chú & Thư viện sử dụng |
-|---|---|---|
-| Chuyển đổi định dạng Video (MP4, WebM, MKV, MOV, AVI) | Đã triển khai | Dùng FFmpeg đi kèm bộ cài |
-| Nén video & Thay đổi độ phân giải (1080p, 720p, 480p) | Đã triển khai | CRF thông minh giúp giảm dung lượng tối đa |
-| Cắt video (Trim Video) | Đã triển khai | Chọn mốc thời gian bắt đầu và kết thúc chính xác |
-| Trích xuất âm thanh từ video | Đã triển khai | Xuất ra MP3, WAV, AAC, FLAC |
-| Tạo ảnh động GIF từ đoạn video | Đã triển khai | Tối ưu bảng màu GIF chất lượng cao |
-| Trích xuất khung hình video (Snapshot) | Đã triển khai | Chụp khung hình tại mốc thời gian chỉ định |
-| Tắt âm thanh (Remove Audio track) | Đã triển khai | Tùy chọn khi chuyển đổi video |
-| Chuyển đổi âm thanh (MP3, WAV, FLAC, OGG, AAC) | Đã triển khai | Thay đổi bitrate và sample rate tùy biến |
-| Cắt tệp âm thanh (Trim Audio) | Đã triển khai | Cắt theo mốc bắt đầu và thời lượng |
-| Lọc nhiễu & tăng âm lượng | Đã triển khai | Chạy cục bộ bằng FFmpeg |
-| Giọng nói thành văn bản (`.txt`, `.srt`, `.vtt`, `.json`) | Đã triển khai | Google Speech (mặc định, cần mạng), Whisper offline (`faster-whisper`), Whisper Cloud (Groq/OpenAI, cần API key) |
-| Văn bản thành giọng nói | Đã triển khai | Giọng Google (mặc định, cần mạng) hoặc Windows SAPI5 (ngoại tuyến) |
-| Nhân bản giọng nói | Đã triển khai | Engine mặc định phân tích mẫu giọng trên máy nhưng gửi văn bản tới Microsoft Edge TTS (dự phòng: Google); chuyển giọng từ bản ghi âm (speech-to-speech) chạy cục bộ; ElevenLabs cần mạng và API key |
+## Hình ảnh (17)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Chuyển đổi định dạng ảnh | PNG, JPG, WebP, BMP, TIFF, ICO |
+| Nén ảnh | Giảm dung lượng với chất lượng tùy chỉnh |
+| Nén ảnh theo dung lượng | Nhập số KB tối đa, ảnh tự vừa giới hạn nộp hồ sơ |
+| Đổi kích thước & Cắt ảnh | Theo pixel hoặc phần trăm, giữ tỷ lệ |
+| Bộ lọc & Watermark ảnh | Sáng, tương phản, xoay, đóng dấu tiếng Việt |
+| Tách nền AI | Xóa phông nền ngoại tuyến bằng U2-Net |
+| Ảnh thẻ | Khổ 3x4, 4x6, đổi phông nền, xếp sẵn để in |
+| Khung ảnh chụp màn hình | Thêm nền, bo góc, đổ bóng cho ảnh đăng bài |
+| Ghép ảnh dạng lưới | Xếp nhiều ảnh thành một lưới đều |
+| Nối ảnh dài | Nối dọc hoặc ngang, hợp với ảnh chụp tin nhắn |
+| Cắt ảnh thành ô | Tạo lưới 3x3 cho Instagram hoặc tùy chọn |
+| Đọc chữ trong ảnh (OCR) | Chạy ngoại tuyến bằng OCR của Windows |
+| Ảnh thành GIF động | Ghép ảnh thành ảnh động, chỉnh tốc độ |
+| Bộ icon ứng dụng, favicon | Đủ cỡ cho web, iOS, Android từ một ảnh |
+| Lấy màu & Bảng màu | HEX, RGB, HSL và màu chủ đạo |
+| Xem & Xóa EXIF | Bảo vệ riêng tư: GPS, máy ảnh |
+| Ảnh ↔ Base64 | Data URL cho lập trình |
 
-## 4. Tiện ích Tệp tin (File Utilities)
-| Tính năng | Trạng thái | Ghi chú & Thư viện sử dụng |
-|---|---|---|
-| Đổi tên tệp hàng loạt (Batch Rename) | Đã triển khai | Đánh số thứ tự, tìm & thay thế, tiền tố/hậu tố, đổi kiểu chữ; xem trước và hoàn tác |
-| Tính toán mã băm tệp tin (SHA-256, SHA-512, MD5, SHA-1) | Đã triển khai | Tính toán theo luồng không tốn RAM; cảnh báo độ an toàn đối với MD5/SHA-1 |
-| Phân tích dung lượng thư mục & Tìm tệp lớn | Đã triển khai | Thống kê thư mục và liệt kê các tệp chiếm nhiều dung lượng |
-| Tìm tệp tin trùng lặp (Duplicate File Finder) | Đã triển khai | So sánh nội dung bằng SHA-256; chuyển bản thừa bạn chọn vào Thùng rác, luôn giữ ít nhất một bản mỗi nhóm |
-| So sánh văn bản (Text Diff Viewer) | Đã triển khai | So sánh từng dòng giữa hai đoạn văn bản |
+## Video (15)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Chuyển đổi & Nén video | MP4, WebM, MKV, MOV, CRF, độ phân giải |
+| Nén video theo dung lượng | Vừa giới hạn 8, 25, 100 MB của ứng dụng chat, email |
+| Cắt video | Chọn mốc bắt đầu & kết thúc |
+| Ghép video | Nối clip khác cỡ, khác định dạng thành một |
+| Đổi tốc độ video | Từ 0.25x đến 8x, giọng nói không bị méo |
+| Xoay, lật video | Sửa video quay ngang, quay ngược |
+| Đổi tỷ lệ khung hình | Video ngang thành dọc 9:16 với nền mờ |
+| Đóng dấu video | Chữ tiếng Việt hoặc logo, chỉnh độ đậm |
+| Gắn phụ đề | In lên hình hoặc kèm phụ đề bật tắt được |
+| Thêm nhạc nền | Trộn với tiếng gốc hoặc thay hoàn toàn |
+| Ảnh thành video | Trình chiếu ảnh có chuyển cảnh và nhạc |
+| Tách âm thanh từ video | MP3, WAV, AAC, FLAC |
+| Video sang GIF | GIF chất lượng cao 2-pass |
+| Chụp khung hình | Ảnh tại thời điểm bất kỳ |
+| Bảng ảnh thu nhỏ | Tổng quan video bằng lưới khung hình |
 
-## 5. Công cụ Nhà phát triển (Developer Tools)
-| Tính năng | Trạng thái | Ghi chú & Thư viện sử dụng |
-|---|---|---|
-| **WCAG 2.1 Color Contrast Checker** | Đã triển khai | Tính toán tỷ lệ tương phản chuẩn xác theo công thức độ chói tương đối, kiểm tra mức độ đáp ứng AA / AAA cho chữ thường, chữ lớn và UI kèm xem trước cỡ chữ thực tế |
-| **Data Visualization Mini Studio** | Đã triển khai | Vẽ biểu đồ cột hoặc đường (SVG) từ dữ liệu CSV (nhãn, giá trị) |
-| Định dạng & Xác thực JSON (Format, Minify, Validate) | Đã triển khai | Đánh dấu lỗi cú pháp chi tiết |
-| Chuyển đổi JSON <-> YAML | Đã triển khai | Chuyển đổi hai chiều chính xác |
-| Chuyển đổi JSON <-> CSV | Đã triển khai | Phân tích mảng đối tượng thành bảng tính |
-| Định dạng SQL | Đã triển khai | Làm đẹp truy vấn SQL |
-| Regex Tester, Markdown Preview, SVG Preview | Đã triển khai | Xem trước Markdown và SVG đã được làm sạch để chống XSS |
-| Mã hóa & Giải mã Base64, URL | Đã triển khai | Hỗ trợ văn bản |
-| Giải mã JWT (Header & Payload) | Đã triển khai | Giải mã cục bộ, cảnh báo rõ ràng không thay thế xác thực chữ ký |
-| Tạo mã UUID ngẫu nhiên (v4) | Đã triển khai | Tạo nhanh danh sách UUID theo số lượng |
-| Tạo mã QR (QR Code Generator) | Đã triển khai | Tùy chỉnh màu mã và màu nền, xuất ảnh PNG |
-| Bảng chuyển đổi màu sắc (HEX, RGB, HSL) | Đã triển khai | Xem trước màu và sao chép nhanh |
-| Chuyển đổi Unix Timestamp | Đã triển khai | Chuyển đổi thời gian Unix sang định dạng dễ đọc và ngược lại |
+## Âm thanh và giọng nói (10)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Giọng nói thành văn bản | Phụ đề SRT/VTT, Whisper, Google |
+| Văn bản thành giọng nói | Giọng đọc tự nhiên đa ngôn ngữ |
+| Nhân bản giọng nói | Neural cục bộ & ElevenLabs |
+| Chuyển đổi âm thanh | MP3, WAV, FLAC, OGG, AAC, OPUS |
+| Cắt âm thanh | Fade-in / fade-out mượt mà |
+| Ghép âm thanh | Nối nhiều tệp, chồng mờ giữa các đoạn |
+| Tách theo khoảng lặng | Cắt bản ghi dài thành từng đoạn nói |
+| Tốc độ và cao độ | Đổi tốc độ không đổi giọng, dịch nửa cung |
+| Khử ồn & Chuẩn hóa | Tăng âm lượng, EBU R128, lọc tạp âm |
+| Khử ồn | Giảm tiếng quạt, tiếng ù trong bản ghi |
 
-## 6. Xử lý hàng loạt & Quy trình tự động (Batch & Workflows)
-| Tính năng | Trạng thái | Ghi chú |
-|---|---|---|
-| Bộ điều phối hàng loạt (Universal Batch Processing) | Đã triển khai | 14 thao tác, chạy song song, tiến trình từng tệp, dừng, thử lại tệp lỗi, xuất báo cáo CSV |
-| Xây dựng quy trình tự động (Visual Workflow Builder) | Đã triển khai | Ghép chuỗi các bước xử lý (VD: Tách nền -> Resize -> Đổi WebP) |
-| Lưu & Tải kịch bản quy trình (Workflow Presets) | Đã triển khai | Lưu cục bộ; nhập/xuất `.hpxflow.json` (mật khẩu không bao giờ được lưu) |
-| Động cơ pipeline phía Python (`pipeline:run`) | Đã triển khai (v1.5.0) | Chạy nhiều bước trên 1 tệp trong thư mục tạm, tự dọn dẹp, báo lỗi theo bước |
-| Mẫu quy trình có sẵn | Đã triển khai (v1.5.0) | Ảnh thương mại điện tử, mạng xã hội, ảnh web, chia sẻ PDF, podcast |
+## Tiện ích tệp tin (8)
 
----
+| Công cụ | Làm gì |
+|---|---|
+| Đổi tên hàng loạt | Đánh số, regex, xem trước, hoàn tác |
+| Tìm tệp trùng lặp | So khớp SHA-256, chuyển vào Thùng rác |
+| Phân tích dung lượng | Tìm tệp lớn chiếm chỗ |
+| Tính mã băm | SHA-256, SHA-512, MD5, SHA-1 |
+| Kiểm tra checksum | So khớp mã băm tải về |
+| So sánh văn bản | Khác biệt từng dòng |
+| Nén ZIP | Gom tệp và thư mục vào một tệp ZIP |
+| Giải nén ZIP | Chặn tệp ZIP ghi ra ngoài thư mục đích |
 
-## 7. Chưa có trong giao diện
-| Tính năng | Trạng thái | Ghi chú |
-|---|---|---|
-| Nén & Giải nén ZIP | Chỉ có ở bộ xử lý | Có hàm xử lý trong Python (chống Zip-Slip), chưa có màn hình sử dụng |
-| Media Contact Sheet | Chỉ có ở bộ xử lý | Có hàm tạo bảng khung hình video, chưa có màn hình sử dụng |
-| Nhận diện chữ viết (OCR) | Chưa triển khai | Trang Cài đặt chỉ kiểm tra máy có Tesseract hay không |
-| Video Editor Studio nhiều track, Diagram Studio | Không có trong bản hiện tại | |
+## Lập trình và văn bản (17)
+
+| Công cụ | Làm gì |
+|---|---|
+| JSON Formatter | Định dạng, nén, kiểm tra lỗi |
+| JSON ↔ YAML | Chuyển đổi hai chiều |
+| JSON ↔ CSV | Bảng tính từ dữ liệu |
+| SQL Formatter | Làm đẹp truy vấn |
+| Markdown Preview | Xem trước an toàn |
+| Làm sạch SVG | Bỏ siêu dữ liệu thừa, xem trước |
+| Vẽ biểu đồ nhanh | Biểu đồ cột, đường từ CSV |
+| Base64 và URL | Mã hóa, giải mã chuỗi |
+| Giải mã JWT | Header & payload cục bộ |
+| Tạo UUID | UUID v4 hàng loạt |
+| Tạo mật khẩu | Ngẫu nhiên an toàn, đo độ mạnh |
+| Regex Tester | Kiểm tra mẫu & nhóm |
+| Xử lý văn bản | Bỏ dấu, đổi hoa thường, lọc dòng trùng, đếm từ |
+| Tạo mã QR | Màu & mức sửa lỗi |
+| Đọc mã QR từ ảnh | Lấy nội dung từ ảnh chụp mã QR |
+| Đổi mã màu, thời gian | HEX, RGB, HSL và Unix timestamp |
+| Tương phản WCAG | Kiểm tra AA / AAA |
+
+## Studio (1)
+
+| Công cụ | Làm gì |
+|---|---|
+| Image Editor Studio | Chỉnh sửa đa lớp, AI xóa vật thể, HSL, cắt, watermark |
+
+## Tự động hóa (2)
+
+| Công cụ | Làm gì |
+|---|---|
+| Xử lý hàng loạt | Áp dụng một thao tác cho hàng trăm tệp, song song |
+| Quy trình tự động | Ghép nhiều bước thành dây chuyền tái sử dụng |
+
+## Giới hạn cần biết
+
+- **PDF sang Word:** dựng lại nội dung sửa được, trang có bố cục phức tạp có thể lệch. Bản scan cần chạy OCR trước.
+- **PDF sang PowerPoint:** mỗi trang là một ảnh trên slide, chữ không sửa trực tiếp được.
+- **PowerPoint sang PDF:** cần Microsoft PowerPoint trên máy.
+- **Làm sạch, gộp, tách Excel:** tệp kết quả chứa giá trị, công thức không được giữ khi làm sạch.
+- **OCR:** dùng bộ OCR của Windows. Muốn đọc tiếng Việt chính xác cần cài gói OCR tiếng Việt trong Cài đặt Windows.
+- **Che thông tin PDF:** nếu việc xóa làm xê dịch chữ khác, trang đó được chuyển thành ảnh 220 DPI để giữ bố cục.
+- **Giọng Google, Microsoft Edge, Whisper Cloud, ElevenLabs:** cần mạng, xem [SECURITY.md](SECURITY.md).

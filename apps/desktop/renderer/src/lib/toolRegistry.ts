@@ -33,11 +33,54 @@ import {
   ListOrdered,
   LayoutGrid,
   ScanLine,
-  Type
+  Type,
+  FileSpreadsheet,
+  Presentation,
+  FileOutput,
+  FileInput,
+  Replace,
+  Mails,
+  Combine,
+  SplitSquareVertical,
+  Eraser,
+  Table2,
+  Images,
+  Grid3x3,
+  Rows3,
+  AppWindow,
+  UserSquare,
+  Frame,
+  ScanText,
+  Gauge,
+  Crop,
+  PenLine,
+  EyeOff,
+  Tags,
+  Merge,
+  FastForward,
+  RotateCw,
+  Smartphone,
+  Captions,
+  ListMusic,
+  GalleryHorizontalEnd,
+  LayoutDashboard,
+  SlidersVertical,
+  AudioLines,
+  Archive,
+  ArchiveRestore,
+  ScanQrCode,
+  RectangleEllipsis,
+  Binary,
+  PenTool,
+  ChartColumn,
+  CaseSensitive,
+  BookOpenText,
+  Copy
 } from 'lucide-react';
 import type { NavItem } from '../types';
+import { EXT, SPECS } from './toolSpecs';
 
-export type ToolGroup = 'studio' | 'image' | 'pdf' | 'media' | 'audio' | 'file' | 'dev' | 'automation';
+export type ToolGroup = 'studio' | 'office' | 'image' | 'pdf' | 'media' | 'audio' | 'file' | 'dev' | 'automation';
 
 export interface ToolDef {
   id: string;
@@ -49,17 +92,18 @@ export interface ToolDef {
   icon: React.ComponentType<{ className?: string }>;
   keywords?: string;
   badge?: string;
-  /** file extensions this tool accepts — used by Smart Drop suggestions */
+  /** Compact label for the tool switcher */
+  short?: { vi: string; en: string };
+  /** Purpose group inside its screen */
+  section?: { vi: string; en: string };
+  /** file extensions this tool accepts, used by Smart Drop suggestions */
   accepts?: string[];
   isNew?: boolean;
 }
 
-const IMG = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tif', 'tiff', 'gif', 'ico'];
-const PDF = ['pdf'];
-const VID = ['mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v'];
-const AUD = ['mp3', 'wav', 'flac', 'ogg', 'aac', 'm4a', 'opus'];
+const { img: IMG, pdf: PDF, vid: VID, aud: AUD } = EXT;
 
-export const TOOLS: ToolDef[] = [
+const BASE_TOOLS: ToolDef[] = [
   // Studio
   { id: 'image_studio', screen: 'image_studio', group: 'studio', icon: Layers, badge: 'Pro', accepts: IMG,
     name: { vi: 'Image Editor Studio', en: 'Image Editor Studio' },
@@ -96,7 +140,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'pdf_merge', screen: 'pdf', tab: 'merge', group: 'pdf', icon: Layers, accepts: PDF,
     name: { vi: 'Ghép PDF', en: 'Merge PDF' },
     desc: { vi: 'Nối nhiều tệp theo thứ tự tùy chọn', en: 'Combine files in any order' }, keywords: 'merge combine join' },
-  { id: 'pdf_organize', screen: 'pdf', tab: 'organize', group: 'pdf', icon: LayoutGrid, accepts: PDF, isNew: true,
+  { id: 'pdf_organize', screen: 'pdf', tab: 'organize', group: 'pdf', icon: LayoutGrid, accepts: PDF,
     name: { vi: 'Sắp xếp & Xoay trang PDF', en: 'Organize & rotate pages' },
     desc: { vi: 'Xem thu nhỏ, kéo đổi thứ tự, xoay, xóa trang', en: 'Thumbnails, drag to reorder, rotate, delete' }, keywords: 'organize reorder rotate delete pages' },
   { id: 'pdf_split', screen: 'pdf', tab: 'split', group: 'pdf', icon: Scissors, accepts: PDF,
@@ -105,10 +149,10 @@ export const TOOLS: ToolDef[] = [
   { id: 'pdf_compress', screen: 'pdf', tab: 'compress', group: 'pdf', icon: Minimize2, accepts: PDF,
     name: { vi: 'Nén PDF', en: 'Compress PDF' },
     desc: { vi: 'Nén lại ảnh nhúng, 4 mức chất lượng', en: 'Re-compress embedded images, 4 levels' }, keywords: 'compress reduce size scan' },
-  { id: 'pdf_watermark', screen: 'pdf', tab: 'watermark', group: 'pdf', icon: Stamp, accepts: PDF, isNew: true,
+  { id: 'pdf_watermark', screen: 'pdf', tab: 'watermark', group: 'pdf', icon: Stamp, accepts: PDF,
     name: { vi: 'Đóng dấu PDF', en: 'Watermark PDF' },
     desc: { vi: 'Chữ chìm chéo trang, hỗ trợ tiếng Việt', en: 'Diagonal text watermark, Unicode' }, keywords: 'watermark stamp confidential draft' },
-  { id: 'pdf_page_numbers', screen: 'pdf', tab: 'page_numbers', group: 'pdf', icon: ListOrdered, accepts: PDF, isNew: true,
+  { id: 'pdf_page_numbers', screen: 'pdf', tab: 'page_numbers', group: 'pdf', icon: ListOrdered, accepts: PDF,
     name: { vi: 'Đánh số trang PDF', en: 'Add page numbers' },
     desc: { vi: 'Vị trí, định dạng "1 / 10"', en: 'Position and "1 / 10" format' }, keywords: 'page numbers footer' },
   { id: 'pdf_img_to_pdf', screen: 'pdf', tab: 'img_to_pdf', group: 'pdf', icon: ImageIcon, accepts: IMG,
@@ -120,7 +164,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'pdf_protect', screen: 'pdf', tab: 'password', group: 'pdf', icon: Lock, accepts: PDF,
     name: { vi: 'Đặt mật khẩu PDF', en: 'Protect PDF' },
     desc: { vi: 'Mã hóa chống xem trái phép', en: 'Encrypt against unauthorized access' }, keywords: 'password encrypt protect' },
-  { id: 'pdf_unlock', screen: 'pdf', tab: 'unlock', group: 'pdf', icon: Unlock, accepts: PDF, isNew: true,
+  { id: 'pdf_unlock', screen: 'pdf', tab: 'unlock', group: 'pdf', icon: Unlock, accepts: PDF,
     name: { vi: 'Gỡ mật khẩu PDF', en: 'Unlock PDF' },
     desc: { vi: 'Bỏ bảo vệ khi bạn có mật khẩu', en: 'Remove protection with your password' }, keywords: 'unlock decrypt remove password' },
   { id: 'pdf_extract_text', screen: 'pdf', tab: 'extract_text', group: 'pdf', icon: Type, accepts: PDF,
@@ -213,11 +257,300 @@ export const TOOLS: ToolDef[] = [
     desc: { vi: 'Áp dụng một thao tác cho hàng trăm tệp, song song', en: 'Apply one operation to hundreds of files, in parallel' }, keywords: 'batch bulk mass' },
   { id: 'workflow', screen: 'workflow', group: 'automation', icon: Sparkles, accepts: [...IMG, ...PDF, ...VID, ...AUD],
     name: { vi: 'Quy trình tự động', en: 'Workflows' },
-    desc: { vi: 'Ghép nhiều bước thành dây chuyền tái sử dụng', en: 'Chain steps into reusable pipelines' }, keywords: 'workflow pipeline automation chain' }
+    desc: { vi: 'Ghép nhiều bước thành dây chuyền tái sử dụng', en: 'Chain steps into reusable pipelines' }, keywords: 'workflow pipeline automation chain' },
+
+  // Added in 2.0
+  { id: 'office_word_pdf', screen: 'office', tab: 'word_pdf', group: 'office', icon: FileOutput, isNew: true,
+    name: { vi: 'Word sang PDF', en: 'Word to PDF' },
+    desc: { vi: 'Giữ phông chữ, bảng, ảnh. Dùng Microsoft Office nếu máy có cài', en: 'Keeps fonts, tables and images. Uses Microsoft Office when installed' },
+    short: { vi: 'Word → PDF', en: 'Word → PDF' }, keywords: 'docx pdf convert chuyển' },
+  { id: 'office_pdf_word', screen: 'office', tab: 'pdf_word', group: 'office', icon: FileInput, isNew: true,
+    name: { vi: 'PDF sang Word', en: 'PDF to Word' },
+    desc: { vi: 'Tạo tệp .docx chỉnh sửa được, giữ bố cục và bảng', en: 'Editable .docx with layout and tables' },
+    short: { vi: 'PDF → Word', en: 'PDF → Word' }, keywords: 'pdf docx convert chuyển' },
+  { id: 'office_word_excel', screen: 'office', tab: 'word_excel', group: 'office', icon: Table2, isNew: true,
+    name: { vi: 'Word sang Excel', en: 'Word to Excel' },
+    desc: { vi: 'Lấy mọi bảng trong tài liệu, mỗi bảng một sheet', en: 'Every table in the document becomes a sheet' },
+    short: { vi: 'Word → Excel', en: 'Word → Excel' }, keywords: 'docx xlsx table bảng' },
+  { id: 'office_merge_word', screen: 'office', tab: 'merge_word', group: 'office', icon: Combine, isNew: true,
+    name: { vi: 'Ghép tệp Word', en: 'Merge Word files' },
+    desc: { vi: 'Nối nhiều tài liệu thành một, giữ định dạng', en: 'Join documents into one and keep formatting' },
+    short: { vi: 'Ghép Word', en: 'Merge Word' }, keywords: 'merge docx join nối' },
+  { id: 'office_replace', screen: 'office', tab: 'replace', group: 'office', icon: Replace, isNew: true,
+    name: { vi: 'Tìm và thay trong Word', en: 'Find and replace in Word' },
+    desc: { vi: 'Thay chữ trong nhiều tệp cùng lúc, giữ nguyên định dạng', en: 'Change text across many files, formatting kept' },
+    short: { vi: 'Tìm và thay', en: 'Find, replace' }, keywords: 'find replace docx thay' },
+  { id: 'office_mail_merge', screen: 'office', tab: 'mail_merge', group: 'office', icon: Mails, isNew: true,
+    name: { vi: 'Trộn thư từ Excel', en: 'Mail merge' },
+    desc: { vi: 'Điền dữ liệu Excel vào mẫu Word, tạo hàng loạt văn bản', en: 'Fill a Word template from Excel rows' },
+    short: { vi: 'Trộn thư', en: 'Mail merge' }, keywords: 'mail merge template hợp đồng giấy mời' },
+  { id: 'office_word_export', screen: 'office', tab: 'word_export', group: 'office', icon: BookOpenText, isNew: true,
+    name: { vi: 'Word sang Markdown, HTML, TXT', en: 'Word to Markdown, HTML, TXT' },
+    desc: { vi: 'Xuất nội dung sạch cho web hoặc ghi chú', en: 'Clean content for web pages or notes' },
+    short: { vi: 'Word → MD, HTML', en: 'Word → MD, HTML' }, keywords: 'markdown html txt export' },
+  { id: 'office_text_doc', screen: 'office', tab: 'text_doc', group: 'office', icon: FileText, isNew: true,
+    name: { vi: 'Markdown, TXT sang Word, PDF', en: 'Markdown, TXT to Word, PDF' },
+    desc: { vi: 'Biến ghi chú thành tài liệu có định dạng', en: 'Turn notes into a formatted document' },
+    short: { vi: 'MD → Word, PDF', en: 'MD → Word, PDF' }, keywords: 'markdown txt docx' },
+  { id: 'office_excel_pdf', screen: 'office', tab: 'excel_pdf', group: 'office', icon: FileOutput, isNew: true,
+    name: { vi: 'Excel sang PDF', en: 'Excel to PDF' },
+    desc: { vi: 'Tự co cột vừa trang, chọn hướng giấy', en: 'Fits columns to the page, choose orientation' },
+    short: { vi: 'Excel → PDF', en: 'Excel → PDF' }, keywords: 'xlsx pdf csv' },
+  { id: 'office_pdf_excel', screen: 'office', tab: 'pdf_excel', group: 'office', icon: FileSpreadsheet, isNew: true,
+    name: { vi: 'PDF sang Excel', en: 'PDF to Excel' },
+    desc: { vi: 'Nhận diện bảng trong PDF và đổi số đúng kiểu', en: 'Detects tables and converts numbers' },
+    short: { vi: 'PDF → Excel', en: 'PDF → Excel' }, keywords: 'pdf xlsx table bảng' },
+  { id: 'office_excel_word', screen: 'office', tab: 'excel_word', group: 'office', icon: FileInput, isNew: true,
+    name: { vi: 'Excel sang Word', en: 'Excel to Word' },
+    desc: { vi: 'Đưa bảng tính vào tài liệu Word', en: 'Places the sheet in a Word document' },
+    short: { vi: 'Excel → Word', en: 'Excel → Word' }, keywords: 'xlsx docx' },
+  { id: 'office_merge_excel', screen: 'office', tab: 'merge_excel', group: 'office', icon: Combine, isNew: true,
+    name: { vi: 'Gộp tệp Excel', en: 'Merge Excel files' },
+    desc: { vi: 'Mỗi tệp một sheet hoặc nối dòng theo tên cột', en: 'One sheet per file, or append rows by column' },
+    short: { vi: 'Gộp Excel', en: 'Merge Excel' }, keywords: 'merge xlsx csv gộp' },
+  { id: 'office_split_excel', screen: 'office', tab: 'split_excel', group: 'office', icon: SplitSquareVertical, isNew: true,
+    name: { vi: 'Tách tệp Excel', en: 'Split Excel file' },
+    desc: { vi: 'Theo sheet, theo giá trị cột hoặc theo số dòng', en: 'By sheet, column value or row count' },
+    short: { vi: 'Tách Excel', en: 'Split Excel' }, keywords: 'split xlsx tách' },
+  { id: 'office_clean_excel', screen: 'office', tab: 'clean_excel', group: 'office', icon: Eraser, isNew: true,
+    name: { vi: 'Làm sạch dữ liệu Excel', en: 'Clean Excel data' },
+    desc: { vi: 'Xóa dòng trùng, ô trống, khoảng trắng thừa', en: 'Remove duplicates, blanks and extra spaces' },
+    short: { vi: 'Làm sạch', en: 'Clean data' }, keywords: 'clean dedupe trùng' },
+  { id: 'office_convert_sheet', screen: 'office', tab: 'convert_sheet', group: 'office', icon: Database, isNew: true,
+    name: { vi: 'Đổi định dạng bảng tính', en: 'Convert spreadsheet format' },
+    desc: { vi: 'XLSX, XLS, CSV, TSV, JSON qua lại', en: 'XLSX, XLS, CSV, TSV and JSON both ways' },
+    short: { vi: 'CSV, JSON, XLSX', en: 'CSV, JSON, XLSX' }, keywords: 'csv json xls tsv' },
+  { id: 'office_ppt_pdf', screen: 'office', tab: 'ppt_pdf', group: 'office', icon: Presentation, isNew: true,
+    name: { vi: 'PowerPoint sang PDF', en: 'PowerPoint to PDF' },
+    desc: { vi: 'Xuất slide bằng PowerPoint trên máy', en: 'Exports slides with the installed PowerPoint' },
+    short: { vi: 'PPT → PDF', en: 'PPT → PDF' }, keywords: 'pptx powerpoint slide' },
+  { id: 'office_pdf_ppt', screen: 'office', tab: 'pdf_ppt', group: 'office', icon: Presentation, isNew: true,
+    name: { vi: 'PDF sang PowerPoint', en: 'PDF to PowerPoint' },
+    desc: { vi: 'Mỗi trang một slide, chữ nằm trong ghi chú', en: 'One slide per page, text in the notes' },
+    short: { vi: 'PDF → PPT', en: 'PDF → PPT' }, keywords: 'pptx powerpoint slide' },
+  { id: 'office_extract_media', screen: 'office', tab: 'extract_media', group: 'office', icon: Images, isNew: true,
+    name: { vi: 'Lấy ảnh trong tệp Office', en: 'Extract images from Office files' },
+    desc: { vi: 'Xuất ảnh gốc từ Word, Excel, PowerPoint', en: 'Original pictures from Word, Excel, PowerPoint' },
+    short: { vi: 'Lấy ảnh', en: 'Extract images' }, keywords: 'image extract media' },
+  { id: 'img_target', screen: 'image', tab: 'target', group: 'image', icon: Gauge, isNew: true,
+    name: { vi: 'Nén ảnh theo dung lượng', en: 'Compress image to a size' },
+    desc: { vi: 'Nhập số KB tối đa, ảnh tự vừa giới hạn nộp hồ sơ', en: 'Set a KB limit for upload forms' },
+    short: { vi: 'Nén theo KB', en: 'Target KB' }, keywords: 'kb limit size hồ sơ' },
+  { id: 'img_id_photo', screen: 'image', tab: 'id_photo', group: 'image', icon: UserSquare, isNew: true,
+    name: { vi: 'Ảnh thẻ', en: 'ID photo' },
+    desc: { vi: 'Khổ 3x4, 4x6, đổi phông nền, xếp sẵn để in', en: '3x4, 4x6, new backdrop, print layout' },
+    short: { vi: 'Ảnh thẻ', en: 'ID photo' }, keywords: 'passport 3x4 4x6 chân dung' },
+  { id: 'img_beautify', screen: 'image', tab: 'beautify', group: 'image', icon: Frame, isNew: true,
+    name: { vi: 'Khung ảnh chụp màn hình', en: 'Screenshot frame' },
+    desc: { vi: 'Thêm nền, bo góc, đổ bóng cho ảnh đăng bài', en: 'Backdrop, rounded corners and shadow' },
+    short: { vi: 'Khung ảnh', en: 'Frame' }, keywords: 'screenshot mockup shadow' },
+  { id: 'img_collage', screen: 'image', tab: 'collage', group: 'image', icon: LayoutGrid, isNew: true,
+    name: { vi: 'Ghép ảnh dạng lưới', en: 'Photo collage' },
+    desc: { vi: 'Xếp nhiều ảnh thành một lưới đều', en: 'Arrange photos in an even grid' },
+    short: { vi: 'Ghép lưới', en: 'Collage' }, keywords: 'collage grid ghép' },
+  { id: 'img_stitch', screen: 'image', tab: 'stitch', group: 'image', icon: Rows3, isNew: true,
+    name: { vi: 'Nối ảnh dài', en: 'Stitch images' },
+    desc: { vi: 'Nối dọc hoặc ngang, hợp với ảnh chụp tin nhắn', en: 'Vertical or horizontal, good for chat captures' },
+    short: { vi: 'Nối ảnh', en: 'Stitch' }, keywords: 'stitch long nối dọc' },
+  { id: 'img_split_grid', screen: 'image', tab: 'split_grid', group: 'image', icon: Grid3x3, isNew: true,
+    name: { vi: 'Cắt ảnh thành ô', en: 'Split image into tiles' },
+    desc: { vi: 'Tạo lưới 3x3 cho Instagram hoặc tùy chọn', en: '3x3 Instagram grid or custom' },
+    short: { vi: 'Chia ô', en: 'Split grid' }, keywords: 'instagram grid tile' },
+  { id: 'img_gif', screen: 'image', tab: 'gif', group: 'image', icon: Film, isNew: true,
+    name: { vi: 'Ảnh thành GIF động', en: 'Images to GIF' },
+    desc: { vi: 'Ghép ảnh thành ảnh động, chỉnh tốc độ', en: 'Animate a set of images' },
+    short: { vi: 'Tạo GIF', en: 'Make GIF' }, keywords: 'gif animation' },
+  { id: 'img_icon_pack', screen: 'image', tab: 'icon_pack', group: 'image', icon: AppWindow, isNew: true,
+    name: { vi: 'Bộ icon ứng dụng, favicon', en: 'App icon and favicon pack' },
+    desc: { vi: 'Đủ cỡ cho web, iOS, Android từ một ảnh', en: 'All sizes for web, iOS and Android' },
+    short: { vi: 'Bộ icon', en: 'Icon pack' }, keywords: 'favicon icon ico manifest' },
+  { id: 'img_ocr', screen: 'image', tab: 'ocr', group: 'image', icon: ScanText, isNew: true,
+    name: { vi: 'Đọc chữ trong ảnh (OCR)', en: 'Image to text (OCR)' },
+    desc: { vi: 'Chạy ngoại tuyến bằng OCR của Windows', en: 'Runs offline with the Windows OCR engine' },
+    short: { vi: 'Đọc chữ', en: 'OCR' }, keywords: 'ocr text scan chữ' },
+  { id: 'pdf_nup', screen: 'pdf', tab: 'nup', group: 'pdf', icon: LayoutGrid, isNew: true,
+    name: { vi: 'Nhiều trang trên một tờ', en: 'Several pages per sheet' },
+    desc: { vi: 'In 2, 4, 6, 9 trang mỗi tờ A4 để tiết kiệm giấy', en: 'Put 2, 4, 6 or 9 pages on each A4 sheet' },
+    short: { vi: '2-9 trang / tờ', en: 'N-up' }, keywords: 'nup booklet in ấn' },
+  { id: 'pdf_crop', screen: 'pdf', tab: 'crop', group: 'pdf', icon: Crop, isNew: true,
+    name: { vi: 'Cắt lề PDF', en: 'Crop PDF margins' },
+    desc: { vi: 'Tự bỏ lề trắng để đọc dễ hơn trên màn hình nhỏ', en: 'Trims white margins for small screens' },
+    short: { vi: 'Cắt lề', en: 'Crop' }, keywords: 'crop margin lề' },
+  { id: 'pdf_stamp', screen: 'pdf', tab: 'stamp', group: 'pdf', icon: PenLine, isNew: true,
+    name: { vi: 'Chèn chữ ký, con dấu', en: 'Add signature or stamp' },
+    desc: { vi: 'Đặt ảnh chữ ký hoặc logo lên trang đã chọn', en: 'Place a signature or logo on chosen pages' },
+    short: { vi: 'Chữ ký', en: 'Signature' }, keywords: 'signature sign logo ký' },
+  { id: 'pdf_redact', screen: 'pdf', tab: 'redact', group: 'pdf', icon: EyeOff, isNew: true,
+    name: { vi: 'Che thông tin nhạy cảm', en: 'Redact text' },
+    desc: { vi: 'Xóa thật tên, số điện thoại, mã số khỏi tệp', en: 'Truly removes names, phone numbers, IDs' },
+    short: { vi: 'Che thông tin', en: 'Redact' }, keywords: 'redact hide privacy che' },
+  { id: 'pdf_metadata', screen: 'pdf', tab: 'metadata', group: 'pdf', icon: Tags, isNew: true,
+    name: { vi: 'Thông tin tài liệu PDF', en: 'PDF document details' },
+    desc: { vi: 'Sửa hoặc xóa tiêu đề, tác giả, từ khóa', en: 'Edit or remove title, author, keywords' },
+    short: { vi: 'Thông tin', en: 'Details' }, keywords: 'metadata title author' },
+  { id: 'pdf_ocr', screen: 'pdf', tab: 'ocr', group: 'pdf', icon: ScanText, isNew: true,
+    name: { vi: 'Đọc chữ PDF scan (OCR)', en: 'OCR scanned PDF' },
+    desc: { vi: 'Tạo PDF tìm kiếm được, Word hoặc TXT', en: 'Searchable PDF, Word or TXT' },
+    short: { vi: 'OCR', en: 'OCR' }, keywords: 'ocr scan searchable' },
+  { id: 'pdf_extract_images', screen: 'pdf', tab: 'extract_images', group: 'pdf', icon: Images, isNew: true,
+    name: { vi: 'Lấy ảnh trong PDF', en: 'Extract PDF images' },
+    desc: { vi: 'Xuất ảnh gốc, bỏ qua icon nhỏ', en: 'Original pictures, tiny icons skipped' },
+    short: { vi: 'Lấy ảnh', en: 'Extract images' }, keywords: 'image extract' },
+  { id: 'media_target', screen: 'media', tab: 'target', group: 'media', icon: Gauge, isNew: true,
+    name: { vi: 'Nén video theo dung lượng', en: 'Compress video to a size' },
+    desc: { vi: 'Vừa giới hạn 8, 25, 100 MB của ứng dụng chat, email', en: 'Fits 8, 25 or 100 MB chat and email limits' },
+    short: { vi: 'Nén theo MB', en: 'Target MB' }, keywords: 'discord zalo email limit mb' },
+  { id: 'media_merge', screen: 'media', tab: 'merge', group: 'media', icon: Merge, isNew: true,
+    name: { vi: 'Ghép video', en: 'Merge videos' },
+    desc: { vi: 'Nối clip khác cỡ, khác định dạng thành một', en: 'Join clips of any size or format' },
+    short: { vi: 'Ghép', en: 'Merge' }, keywords: 'merge join concat nối' },
+  { id: 'media_speed', screen: 'media', tab: 'speed', group: 'media', icon: FastForward, isNew: true,
+    name: { vi: 'Đổi tốc độ video', en: 'Change video speed' },
+    desc: { vi: 'Từ 0.25x đến 8x, giọng nói không bị méo', en: '0.25x to 8x with natural pitch' },
+    short: { vi: 'Tốc độ', en: 'Speed' }, keywords: 'speed slow motion timelapse' },
+  { id: 'media_rotate', screen: 'media', tab: 'rotate', group: 'media', icon: RotateCw, isNew: true,
+    name: { vi: 'Xoay, lật video', en: 'Rotate or flip video' },
+    desc: { vi: 'Sửa video quay ngang, quay ngược', en: 'Fix sideways or upside-down clips' },
+    short: { vi: 'Xoay, lật', en: 'Rotate' }, keywords: 'rotate flip mirror' },
+  { id: 'media_reframe', screen: 'media', tab: 'reframe', group: 'media', icon: Smartphone, isNew: true,
+    name: { vi: 'Đổi tỷ lệ khung hình', en: 'Change aspect ratio' },
+    desc: { vi: 'Video ngang thành dọc 9:16 với nền mờ', en: 'Landscape to 9:16 with a blurred fill' },
+    short: { vi: 'Đổi tỷ lệ', en: 'Reframe' }, keywords: 'tiktok reels shorts vertical dọc' },
+  { id: 'media_watermark', screen: 'media', tab: 'watermark', group: 'media', icon: Stamp, isNew: true,
+    name: { vi: 'Đóng dấu video', en: 'Watermark video' },
+    desc: { vi: 'Chữ tiếng Việt hoặc logo, chỉnh độ đậm', en: 'Text or logo with adjustable opacity' },
+    short: { vi: 'Đóng dấu', en: 'Watermark' }, keywords: 'logo watermark' },
+  { id: 'media_subtitles', screen: 'media', tab: 'subtitles', group: 'media', icon: Captions, isNew: true,
+    name: { vi: 'Gắn phụ đề', en: 'Add subtitles' },
+    desc: { vi: 'In lên hình hoặc kèm phụ đề bật tắt được', en: 'Burn in or attach a selectable track' },
+    short: { vi: 'Phụ đề', en: 'Subtitles' }, keywords: 'srt vtt subtitle phụ đề' },
+  { id: 'media_music', screen: 'media', tab: 'music', group: 'media', icon: ListMusic, isNew: true,
+    name: { vi: 'Thêm nhạc nền', en: 'Add background music' },
+    desc: { vi: 'Trộn với tiếng gốc hoặc thay hoàn toàn', en: 'Mix with the original sound or replace it' },
+    short: { vi: 'Nhạc nền', en: 'Music' }, keywords: 'music audio nhạc' },
+  { id: 'media_slideshow', screen: 'media', tab: 'slideshow', group: 'media', icon: GalleryHorizontalEnd, isNew: true,
+    name: { vi: 'Ảnh thành video', en: 'Photo slideshow' },
+    desc: { vi: 'Trình chiếu ảnh có chuyển cảnh và nhạc', en: 'Slideshow with crossfades and music' },
+    short: { vi: 'Trình chiếu', en: 'Slideshow' }, keywords: 'slideshow photos' },
+  { id: 'media_contact', screen: 'media', tab: 'contact', group: 'media', icon: LayoutDashboard, isNew: true,
+    name: { vi: 'Bảng ảnh thu nhỏ', en: 'Contact sheet' },
+    desc: { vi: 'Tổng quan video bằng lưới khung hình', en: 'Overview of a video as a grid of frames' },
+    short: { vi: 'Bảng ảnh', en: 'Contact sheet' }, keywords: 'contact sheet thumbnails' },
+  { id: 'audio_merge', screen: 'audio', tab: 'merge', group: 'audio', icon: Merge, isNew: true,
+    name: { vi: 'Ghép âm thanh', en: 'Merge audio' },
+    desc: { vi: 'Nối nhiều tệp, chồng mờ giữa các đoạn', en: 'Join files with optional crossfade' },
+    short: { vi: 'Ghép', en: 'Merge' }, keywords: 'merge join nối' },
+  { id: 'audio_split', screen: 'audio', tab: 'split', group: 'audio', icon: SplitSquareVertical, isNew: true,
+    name: { vi: 'Tách theo khoảng lặng', en: 'Split on silence' },
+    desc: { vi: 'Cắt bản ghi dài thành từng đoạn nói', en: 'Cut long recordings into spoken parts' },
+    short: { vi: 'Tách đoạn', en: 'Split' }, keywords: 'silence split chapter' },
+  { id: 'audio_pitch', screen: 'audio', tab: 'pitch', group: 'audio', icon: SlidersVertical, isNew: true,
+    name: { vi: 'Tốc độ và cao độ', en: 'Speed and pitch' },
+    desc: { vi: 'Đổi tốc độ không đổi giọng, dịch nửa cung', en: 'Change speed or shift semitones separately' },
+    short: { vi: 'Tốc độ, cao độ', en: 'Speed, pitch' }, keywords: 'karaoke tone pitch tempo' },
+  { id: 'audio_denoise', screen: 'audio', tab: 'denoise', group: 'audio', icon: AudioLines, isNew: true,
+    name: { vi: 'Khử ồn', en: 'Reduce noise' },
+    desc: { vi: 'Giảm tiếng quạt, tiếng ù trong bản ghi', en: 'Less fan noise and rumble in recordings' },
+    short: { vi: 'Khử ồn', en: 'Denoise' }, keywords: 'noise denoise ồn' },
+  { id: 'file_zip', screen: 'file', tab: 'zip', group: 'file', icon: Archive, isNew: true,
+    name: { vi: 'Nén ZIP', en: 'Create ZIP' },
+    desc: { vi: 'Gom tệp và thư mục vào một tệp ZIP', en: 'Pack files and folders into a ZIP' },
+    short: { vi: 'Nén ZIP', en: 'Create ZIP' }, keywords: 'zip compress archive' },
+  { id: 'file_unzip', screen: 'file', tab: 'unzip', group: 'file', icon: ArchiveRestore, isNew: true,
+    name: { vi: 'Giải nén ZIP', en: 'Extract ZIP' },
+    desc: { vi: 'Chặn tệp ZIP ghi ra ngoài thư mục đích', en: 'Blocks archives that write outside the folder' },
+    short: { vi: 'Giải nén', en: 'Extract ZIP' }, keywords: 'unzip extract' },
+  { id: 'dev_qr_read', screen: 'dev', tab: 'qr_read', group: 'dev', icon: ScanQrCode, isNew: true,
+    name: { vi: 'Đọc mã QR từ ảnh', en: 'Read QR from image' },
+    desc: { vi: 'Lấy nội dung từ ảnh chụp mã QR', en: 'Get the content from a QR picture' },
+    short: { vi: 'Đọc QR', en: 'Read QR' }, keywords: 'qr scan decode' },
+  { id: 'dev_password', screen: 'dev', tab: 'password', group: 'dev', icon: RectangleEllipsis, isNew: true,
+    name: { vi: 'Tạo mật khẩu', en: 'Password generator' },
+    desc: { vi: 'Ngẫu nhiên an toàn, đo độ mạnh', en: 'Secure random with strength meter' },
+    short: { vi: 'Mật khẩu', en: 'Password' }, keywords: 'password random mật khẩu' },
+  { id: 'dev_text', screen: 'dev', tab: 'text', group: 'dev', icon: CaseSensitive, isNew: true,
+    name: { vi: 'Xử lý văn bản', en: 'Text tools' },
+    desc: { vi: 'Bỏ dấu, đổi hoa thường, lọc dòng trùng, đếm từ', en: 'Case, diacritics, unique lines, word count' },
+    short: { vi: 'Văn bản', en: 'Text' }, keywords: 'slug case count bỏ dấu' },
+  { id: 'dev_svg', screen: 'dev', tab: 'svg', group: 'dev', icon: PenTool,
+    name: { vi: 'Làm sạch SVG', en: 'SVG cleaner' },
+    desc: { vi: 'Bỏ siêu dữ liệu thừa, xem trước', en: 'Remove editor data and preview' },
+    short: { vi: 'SVG', en: 'SVG' }, keywords: 'svg optimize' },
+  { id: 'dev_base64', screen: 'dev', tab: 'base64', group: 'dev', icon: Binary,
+    name: { vi: 'Base64 và URL', en: 'Base64 and URL' },
+    desc: { vi: 'Mã hóa, giải mã chuỗi', en: 'Encode and decode text' },
+    short: { vi: 'Base64, URL', en: 'Base64, URL' }, keywords: 'base64 url encode' },
+  { id: 'dev_color_time', screen: 'dev', tab: 'color_time', group: 'dev', icon: Palette,
+    name: { vi: 'Đổi mã màu, thời gian', en: 'Color and timestamp' },
+    desc: { vi: 'HEX, RGB, HSL và Unix timestamp', en: 'HEX, RGB, HSL and Unix timestamps' },
+    short: { vi: 'Màu, thời gian', en: 'Color, time' }, keywords: 'color timestamp unix' },
+  { id: 'dev_dataviz', screen: 'dev', tab: 'dataviz', group: 'dev', icon: ChartColumn,
+    name: { vi: 'Vẽ biểu đồ nhanh', en: 'Quick chart' },
+    desc: { vi: 'Biểu đồ cột, đường từ CSV', en: 'Bar and line charts from CSV' },
+    short: { vi: 'Biểu đồ', en: 'Chart' }, keywords: 'chart graph' }
 ];
+
+/** Order and purpose groups inside each screen. */
+const LAYOUT: [string, string, string[]][] = [
+  ['Word', 'Word', ['office_word_pdf', 'office_pdf_word', 'office_word_excel', 'office_merge_word', 'office_replace', 'office_mail_merge', 'office_word_export', 'office_text_doc']],
+  ['Excel', 'Excel', ['office_excel_pdf', 'office_pdf_excel', 'office_excel_word', 'office_merge_excel', 'office_split_excel', 'office_clean_excel', 'office_convert_sheet']],
+  ['Khác', 'More', ['office_ppt_pdf', 'office_pdf_ppt', 'office_extract_media']],
+  ['Cơ bản', 'Basics', ['img_convert', 'img_compress', 'img_target', 'img_resize', 'img_edit']],
+  ['Nền, bố cục', 'Layout', ['img_rembg', 'img_id_photo', 'img_beautify', 'img_collage', 'img_stitch', 'img_split_grid']],
+  ['Tạo, đọc', 'Create, read', ['img_ocr', 'img_gif', 'img_icon_pack', 'img_eyedropper', 'img_exif', 'img_base64']],
+  ['Trang', 'Pages', ['pdf_merge', 'pdf_split', 'pdf_organize', 'pdf_nup', 'pdf_crop']],
+  ['Nội dung', 'Content', ['pdf_stamp', 'pdf_watermark', 'pdf_page_numbers', 'pdf_redact', 'pdf_ocr', 'pdf_metadata']],
+  ['Chuyển đổi', 'Convert', ['pdf_img_to_pdf', 'pdf_to_img', 'pdf_extract_images', 'pdf_extract_text']],
+  ['Tối ưu, bảo mật', 'Size, security', ['pdf_compress', 'pdf_protect', 'pdf_unlock']],
+  ['Cơ bản', 'Basics', ['media_convert', 'media_target', 'media_trim', 'media_merge', 'media_speed', 'media_rotate']],
+  ['Hình và chữ', 'Picture, text', ['media_reframe', 'media_watermark', 'media_subtitles', 'media_music', 'media_slideshow']],
+  ['Trích xuất', 'Extract', ['media_audio', 'media_gif', 'media_frame', 'media_contact']],
+  ['Giọng nói', 'Voice', ['audio_stt', 'audio_tts', 'audio_clone']],
+  ['Chỉnh sửa', 'Editing', ['audio_convert', 'audio_trim', 'audio_merge', 'audio_split', 'audio_pitch', 'audio_enhance', 'audio_denoise']],
+  ['Sắp xếp', 'Organize', ['file_rename', 'file_duplicate', 'file_analyzer']],
+  ['Kiểm tra', 'Check', ['file_hash', 'file_verifier', 'file_diff']],
+  ['Nén', 'Archives', ['file_zip', 'file_unzip']],
+  ['Dữ liệu', 'Data', ['dev_json', 'dev_yaml', 'dev_csv', 'dev_sql', 'dev_markdown', 'dev_svg', 'dev_dataviz']],
+  ['Mã, văn bản', 'Code, text', ['dev_base64', 'dev_jwt', 'dev_uuid', 'dev_password', 'dev_regex', 'dev_text']],
+  ['Màu, QR', 'Color, QR', ['dev_qr', 'dev_qr_read', 'dev_color_time', 'dev_contrast']]
+];
+
+const SHORT: Record<string, [string, string]> = {
+  img_convert: ['Đổi định dạng', 'Convert'], img_compress: ['Nén ảnh', 'Compress'], img_resize: ['Đổi cỡ, cắt', 'Resize, crop'], img_edit: ['Bộ lọc, đóng dấu', 'Filters, watermark'],
+  img_rembg: ['Tách nền', 'Remove background'], img_eyedropper: ['Lấy màu', 'Eyedropper'], img_exif: ['EXIF', 'EXIF'], img_base64: ['Base64', 'Base64'],
+  pdf_merge: ['Ghép', 'Merge'], pdf_split: ['Tách', 'Split'], pdf_organize: ['Sắp xếp, xoay', 'Organize'], pdf_compress: ['Nén', 'Compress'], pdf_watermark: ['Chữ chìm', 'Watermark'],
+  pdf_page_numbers: ['Số trang', 'Page numbers'], pdf_img_to_pdf: ['Ảnh → PDF', 'Images → PDF'], pdf_to_img: ['PDF → Ảnh', 'PDF → Images'], pdf_protect: ['Đặt mật khẩu', 'Protect'],
+  pdf_unlock: ['Gỡ mật khẩu', 'Unlock'], pdf_extract_text: ['Lấy văn bản', 'Extract text'],
+  media_convert: ['Đổi định dạng, nén', 'Convert'], media_trim: ['Cắt', 'Trim'], media_audio: ['Tách tiếng', 'Audio'], media_gif: ['GIF', 'GIF'], media_frame: ['Chụp khung hình', 'Frame'],
+  audio_stt: ['Nói thành chữ', 'Speech to text'], audio_tts: ['Chữ thành giọng', 'Text to speech'], audio_clone: ['Nhân bản giọng', 'Voice clone'], audio_convert: ['Đổi định dạng', 'Convert'],
+  audio_trim: ['Cắt', 'Trim'], audio_enhance: ['Âm lượng', 'Volume'],
+  file_rename: ['Đổi tên', 'Rename'], file_hash: ['Mã băm', 'Hashes'], file_verifier: ['Đối chiếu', 'Verify'], file_analyzer: ['Dung lượng', 'Disk usage'], file_duplicate: ['Tệp trùng', 'Duplicates'], file_diff: ['So sánh', 'Diff'],
+  dev_json: ['JSON', 'JSON'], dev_yaml: ['YAML', 'YAML'], dev_csv: ['CSV', 'CSV'], dev_sql: ['SQL', 'SQL'], dev_jwt: ['JWT', 'JWT'], dev_regex: ['Regex', 'Regex'], dev_markdown: ['Markdown', 'Markdown'],
+  dev_qr: ['Tạo QR', 'Make QR'], dev_uuid: ['UUID', 'UUID'], dev_contrast: ['Tương phản', 'Contrast']
+};
+
+export const TOOLS: ToolDef[] = (() => {
+  const byId = new Map(BASE_TOOLS.map((x) => [x.id, x]));
+  const placed: ToolDef[] = [];
+  for (const [vi, en, ids] of LAYOUT)
+    for (const id of ids) {
+      const tool = byId.get(id);
+      if (!tool) continue;
+      byId.delete(id);
+      const s = SHORT[id];
+      const accepts = SPECS[id]?.accepts.length ? SPECS[id].accepts : tool.accepts;
+      placed.push({ ...tool, accepts, section: { vi, en }, short: tool.short || (s && { vi: s[0], en: s[1] }) });
+    }
+  const rest = [...byId.values()];
+  return [...rest.filter((x) => x.group === 'studio'), ...placed, ...rest.filter((x) => x.group !== 'studio')];
+})();
+
+/** Tools highlighted on the home screen after an update */
+export const FEATURED = ['office_word_pdf', 'office_pdf_word', 'office_pdf_excel', 'office_mail_merge', 'pdf_ocr', 'pdf_redact', 'img_id_photo', 'media_reframe'];
 
 export const TOOL_GROUPS: { id: ToolGroup; screen?: NavItem; name: { vi: string; en: string } }[] = [
   { id: 'studio', screen: 'image_studio', name: { vi: 'Studio', en: 'Studio' } },
+  { id: 'office', screen: 'office', name: { vi: 'Word, Excel, PDF', en: 'Word, Excel, PDF' } },
   { id: 'image', screen: 'image', name: { vi: 'Hình ảnh', en: 'Image' } },
   { id: 'pdf', screen: 'pdf', name: { vi: 'PDF', en: 'PDF' } },
   { id: 'media', screen: 'media', name: { vi: 'Video', en: 'Video' } },
@@ -230,23 +563,29 @@ export const TOOL_GROUPS: { id: ToolGroup; screen?: NavItem; name: { vi: string;
 export const getTool = (id: string): ToolDef | undefined => TOOLS.find((t) => t.id === id);
 
 /** Suggest tools for dropped files (by extension of the majority of files). */
-export function suggestToolsForFiles(paths: string[]): ToolDef[] {
+const POPULAR = [
+  'office_pdf_word', 'office_word_pdf', 'office_excel_pdf', 'office_pdf_excel', 'pdf_merge', 'pdf_compress', 'pdf_stamp', 'pdf_ocr', 'pdf_split', 'office_word_excel', 'office_excel_word', 'office_clean_excel',
+  'img_compress', 'img_convert', 'img_resize', 'img_rembg', 'img_id_photo', 'pdf_img_to_pdf', 'img_ocr', 'image_studio',
+  'media_convert', 'media_target', 'media_trim', 'media_reframe', 'media_subtitles', 'media_audio', 'media_gif', 'audio_stt',
+  'audio_convert', 'audio_trim', 'audio_enhance', 'audio_denoise'
+];
+
+export function suggestToolsForFiles(paths: string[], limit = 12): ToolDef[] {
   const exts = paths.map((p) => (p.split('.').pop() || '').toLowerCase());
   const scored = TOOLS.filter((t) => t.accepts && t.accepts.length > 0)
     .map((t) => ({ t, score: exts.filter((e) => t.accepts!.includes(e)).length }))
     .filter((x) => x.score > 0);
-  // Prefer specialized tools; automation tools go last; multi-file helpers first when several files
-  scored.sort((a, b) => {
-    const auto = (x: ToolDef) => (x.group === 'automation' ? 1 : 0);
-    if (auto(a.t) !== auto(b.t)) return auto(a.t) - auto(b.t);
-    return b.score - a.score;
-  });
+  const rank = (x: ToolDef) => {
+    const i = POPULAR.indexOf(x.id);
+    return x.group === 'automation' ? 900 : i >= 0 ? i : 100;
+  };
+  scored.sort((a, b) => b.score - a.score || rank(a.t) - rank(b.t));
   const list = scored.map((x) => x.t);
   if (paths.length > 1) {
-    const merge = list.filter((t) => t.id === 'pdf_merge' || t.id === 'pdf_img_to_pdf');
-    return [...merge, ...list.filter((t) => !merge.includes(t))].slice(0, 8);
+    const multi = list.filter((t) => SPECS[t.id]?.multiKey);
+    return [...multi, ...list.filter((t) => !multi.includes(t))].slice(0, limit);
   }
-  return list.slice(0, 8);
+  return list.filter((t) => (SPECS[t.id]?.minFiles || 1) < 2).slice(0, limit);
 }
 
 /** Human-friendly names for worker actions (history, task center). */
@@ -295,7 +634,9 @@ const ACTION_LABELS: Record<string, { vi: string; en: string }> = {
 };
 
 export function actionLabel(action: string, lang: 'vi' | 'en' = 'vi'): string {
-  return ACTION_LABELS[action]?.[lang] || action;
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action][lang];
+  const tool = TOOLS.find((x) => SPECS[x.id]?.action === action);
+  return tool ? tool.name[lang] : action;
 }
 
 export function actionGroup(action: string): string {

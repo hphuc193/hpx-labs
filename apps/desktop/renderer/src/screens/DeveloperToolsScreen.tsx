@@ -26,6 +26,11 @@ import { useSettings } from '../contexts/SettingsContext';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { ResultCard } from '../components/ResultCard';
+import { PasswordTool, TextTool } from '../components/DevExtras';
+import { ToolPanel } from '../components/ToolPanel';
+import { ToolSwitcher } from '../components/ToolScreen';
+import { SPECS } from '../lib/toolSpecs';
+import { TOOLS, getTool } from '../lib/toolRegistry';
 import {
   formatJson,
   minifyJson,
@@ -49,20 +54,22 @@ export const DeveloperToolsScreen: React.FC = () => {
   const { t } = useI18n();
   const { settings: globalSettings } = useSettings();
   const [activeTab, setActiveTab] = useState<
-    'json' | 'yaml' | 'csv' | 'sql' | 'jwt' | 'regex' | 'markdown' | 'svg' | 'base64' | 'uuid' | 'qr' | 'color_time' | 'contrast' | 'dataviz'
+    'json' | 'yaml' | 'csv' | 'sql' | 'jwt' | 'regex' | 'markdown' | 'svg' | 'base64' | 'uuid' | 'qr' | 'color_time' | 'contrast' | 'dataviz' | 'qr_read' | 'password' | 'text'
   >('json');
 
+  const [qrFiles, setQrFiles] = useState<string[]>([]);
   useNavIntent('dev', (intent) => {
     if (intent.tab) setActiveTab(intent.tab as any);
+    if (intent.files?.length) setQrFiles(intent.files);
   });
 
   // JSON states
-  const [jsonInput, setJsonInput] = useState<string>('{\n  "toolkit": "HPhuc",\n  "localFirst": true,\n  "version": 1,\n  "features": ["Image", "PDF", "Media", "DevTools"]\n}');
+  const [jsonInput, setJsonInput] = useState<string>('{\n  "toolkit": "HPX labs",\n  "localFirst": true,\n  "version": 1,\n  "features": ["Image", "PDF", "Media", "DevTools"]\n}');
   const [jsonOutput, setJsonOutput] = useState<string>('');
   const [jsonError, setJsonError] = useState<string>('');
 
   // YAML states
-  const [yamlInput, setYamlInput] = useState<string>('app:\n  name: HPhuc Toolkit\n  offline: true\n  platforms:\n    - Windows\n    - macOS\n    - Linux');
+  const [yamlInput, setYamlInput] = useState<string>('app:\n  name: HPX labs\n  offline: true\n  platforms:\n    - Windows\n    - macOS\n    - Linux');
   const [yamlOutput, setYamlOutput] = useState<string>('');
 
   // CSV states
@@ -84,24 +91,24 @@ export const DeveloperToolsScreen: React.FC = () => {
   const [regexPattern, setRegexPattern] = useState<string>('([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})');
   const [regexFlags, setRegexFlags] = useState<string>('g');
   const [regexTestText, setRegexTestText] = useState<string>(
-    'Liên hệ hỗ trợ qua support@hphuc.dev hoặc admin@company.com và info@domain.vn.'
+    'Liên hệ hỗ trợ qua support@example.com hoặc admin@company.com và info@domain.vn.'
   );
   const [regexMatches, setRegexMatches] = useState<any[]>([]);
   const [regexError, setRegexError] = useState<string>('');
 
   // Markdown states
   const [markdownInput, setMarkdownInput] = useState<string>(
-    `# HPhuc Toolkit\n\nỨng dụng tiện ích tệp tin **Local-First**, bảo mật tuyệt đối.\n\n### Tính năng nổi bật:\n- Không cần tài khoản\n- Không gửi dữ liệu lên máy chủ\n- Xử lý siêu tốc với Python & FFmpeg\n\n\`\`\`javascript\nconsole.log("Welcome to HPhuc Toolkit!");\n\`\`\``
+    `# HPX labs\n\nỨng dụng tiện ích tệp tin **Local-First**, bảo mật tuyệt đối.\n\n### Tính năng nổi bật:\n- Không cần tài khoản\n- Không gửi dữ liệu lên máy chủ\n- Xử lý siêu tốc với Python & FFmpeg\n\n\`\`\`javascript\nconsole.log("Welcome to HPX labs!");\n\`\`\``
   );
 
   // SVG states
   const [svgInput, setSvgInput] = useState<string>(
-    `<!-- Generator: HPhuc SVG -->\n<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="60" cy="60" r="50" fill="#0070F3" />\n  <polygon points="60,25 72,50 99,53 79,72 85,99 60,84 35,99 41,72 21,53 48,50" fill="#FFFFFF"/>\n</svg>`
+    `<!-- Generator: Example -->\n<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="60" cy="60" r="50" fill="#0070F3" />\n  <polygon points="60,25 72,50 99,53 79,72 85,99 60,84 35,99 41,72 21,53 48,50" fill="#FFFFFF"/>\n</svg>`
   );
   const [cleanedSvgOutput, setCleanedSvgOutput] = useState<string>('');
 
   // Base64 & URL states
-  const [codecInput, setCodecInput] = useState<string>('Xin chào HPhuc Toolkit!');
+  const [codecInput, setCodecInput] = useState<string>('Xin chào HPX labs!');
   const [codecOutput, setCodecOutput] = useState<string>('');
 
   // UUID states
@@ -109,7 +116,7 @@ export const DeveloperToolsScreen: React.FC = () => {
   const [uuidList, setUuidList] = useState<string[]>([]);
 
   // QR Code states
-  const [qrText, setQrText] = useState<string>('https://github.com/hphuc-toolkit');
+  const [qrText, setQrText] = useState<string>('https://github.com/hphuc193/hpx-labs');
   const [qrFg, setQrFg] = useState<string>('#000000');
   const [qrBg, setQrBg] = useState<string>('#FFFFFF');
   const [qrImagePath, setQrImagePath] = useState<string>('');
@@ -269,25 +276,10 @@ export const DeveloperToolsScreen: React.FC = () => {
     } catch (e) {}
   };
 
-  const tabs = [
-    { id: 'json', label: t('dev.tab_json'), icon: FileJson },
-    { id: 'yaml', label: t('dev.tab_yaml'), icon: Code2 },
-    { id: 'csv', label: t('dev.tab_csv'), icon: Database },
-    { id: 'sql', label: t('dev.tab_sql'), icon: FileCode },
-    { id: 'jwt', label: t('dev.tab_jwt'), icon: KeyRound },
-    { id: 'regex', label: t('dev.tab_regex'), icon: Search },
-    { id: 'markdown', label: t('dev.tab_markdown'), icon: Eye },
-    { id: 'svg', label: t('dev.tab_svg'), icon: Sparkles },
-    { id: 'base64', label: t('dev.tab_base64'), icon: Binary },
-    { id: 'uuid', label: t('dev.tab_uuid'), icon: Hash },
-    { id: 'qr', label: t('dev.tab_qr'), icon: QrCode },
-    { id: 'color_time', label: 'Color & Time', icon: Palette },
-    { id: 'contrast', label: 'WCAG Contrast', icon: Palette },
-    { id: 'dataviz', label: 'Data Viz Studio', icon: Activity },
-  ];
+  const tools = TOOLS.filter((x) => x.screen === 'dev');
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12 animate-fade-in">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12 animate-fade-in">
       {/* Header */}
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-primary flex items-center gap-2">
@@ -299,27 +291,10 @@ export const DeveloperToolsScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-default space-x-1 overflow-x-auto pb-px">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-2 text-xs font-medium border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-secondary hover:text-primary hover:border-strong'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <ToolSwitcher tools={tools} active={activeTab} onChange={(tab) => setActiveTab(tab as any)} />
+      {activeTab === 'qr_read' && <ToolPanel tool={getTool('dev_qr_read')!} spec={SPECS.dev_qr_read} files={qrFiles} onFiles={setQrFiles} />}
+      {activeTab === 'password' && <PasswordTool />}
+      {activeTab === 'text' && <TextTool />}
 
       {/* JSON TAB */}
       {activeTab === 'json' && (
@@ -1167,9 +1142,9 @@ export const DeveloperToolsScreen: React.FC = () => {
                   <div className="w-full flex flex-col items-center gap-2">
                     <svg width={chartW} height={chartH + 40} viewBox={`0 0 ${chartW} ${chartH + 40}`} className="overflow-visible">
                       {/* Grid background lines */}
-                      <line x1="40" y1="20" x2={chartW} y2="20" stroke="#334155" strokeDasharray="3 3" />
-                      <line x1="40" y1={chartH / 2} x2={chartW} y2={chartH / 2} stroke="#334155" strokeDasharray="3 3" />
-                      <line x1="40" y1={chartH} x2={chartW} y2={chartH} stroke="#475569" strokeWidth="1.5" />
+                      <line x1="40" y1="20" x2={chartW} y2="20" stroke="var(--border-default)" strokeDasharray="3 3" />
+                      <line x1="40" y1={chartH / 2} x2={chartW} y2={chartH / 2} stroke="var(--border-default)" strokeDasharray="3 3" />
+                      <line x1="40" y1={chartH} x2={chartW} y2={chartH} stroke="var(--border-strong)" strokeWidth="1.5" />
 
                       {chartType === 'bar' &&
                         values.map((v, i) => {
@@ -1179,11 +1154,11 @@ export const DeveloperToolsScreen: React.FC = () => {
                           const y = chartH - barH;
                           return (
                             <g key={i}>
-                              <rect x={x} y={y} width={barW} height={barH} rx="3" fill="#0070F3" />
-                              <text x={x + barW / 2} y={y - 5} fill="#FFFFFF" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
+                              <rect x={x} y={y} width={barW} height={barH} rx="3" fill="var(--kind-image)" />
+                              <text x={x + barW / 2} y={y - 5} fill="var(--text-primary)" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
                                 {v}
                               </text>
-                              <text x={x + barW / 2} y={chartH + 18} fill="#94A3B8" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
+                              <text x={x + barW / 2} y={chartH + 18} fill="var(--text-muted)" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
                                 {labels[i]}
                               </text>
                             </g>
@@ -1194,7 +1169,7 @@ export const DeveloperToolsScreen: React.FC = () => {
                         <g>
                           <polyline
                             fill="none"
-                            stroke="#0070F3"
+                            stroke="var(--kind-image)"
                             strokeWidth="2.5"
                             points={values
                               .map((v, i) => {
@@ -1209,11 +1184,11 @@ export const DeveloperToolsScreen: React.FC = () => {
                             const y = chartH - (v / maxVal) * (chartH - 25);
                             return (
                               <g key={i}>
-                                <circle cx={x} cy={y} r="4" fill="#38BDF8" stroke="#0070F3" strokeWidth="2" />
-                                <text x={x} y={y - 8} fill="#FFFFFF" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
+                                <circle cx={x} cy={y} r="4" fill="var(--bg-surface)" stroke="var(--kind-image)" strokeWidth="2" />
+                                <text x={x} y={y - 8} fill="var(--text-primary)" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
                                   {v}
                                 </text>
-                                <text x={x} y={chartH + 18} fill="#94A3B8" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
+                                <text x={x} y={chartH + 18} fill="var(--text-muted)" fontSize="10" fontFamily="Segoe UI" textAnchor="middle">
                                   {labels[i]}
                                 </text>
                               </g>

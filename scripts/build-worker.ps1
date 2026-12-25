@@ -65,6 +65,24 @@ python -m PyInstaller `
   --hidden-import "services.developer_tools.dev_ops" `
   --hidden-import "services.automation.pipeline" `
   --hidden-import "services.system.diagnostics" `
+  --hidden-import "services.common" `
+  --hidden-import "services.python_worker.extra_actions" `
+  --hidden-import "services.office_processing.office_ops" `
+  --hidden-import "services.office_processing.pdf_render" `
+  --hidden-import "services.pdf_processing.pdf_extra" `
+  --hidden-import "services.image_processing.image_extra" `
+  --hidden-import "services.image_processing.ocr_ops" `
+  --hidden-import "services.media_processing.media_extra" `
+  --hidden-import "services.system.preview" `
+  --hidden-import "docx" `
+  --hidden-import "openpyxl" `
+  --hidden-import "pptx" `
+  --hidden-import "pdf2docx" `
+  --hidden-import "reportlab" `
+  --hidden-import "xlrd" `
+  --hidden-import "win32com.client" `
+  --hidden-import "pythoncom" `
+  --hidden-import "pywintypes" `
   --hidden-import "cv2" `
   --hidden-import "numpy" `
   --hidden-import "PIL" `
@@ -85,6 +103,9 @@ python -m PyInstaller `
   --hidden-import "ctranslate2" `
   --hidden-import "tokenizers" `
   --hidden-import "huggingface_hub" `
+  --collect-data "docx" `
+  --collect-data "pptx" `
+  --collect-data "reportlab" `
   --collect-data "rembg" `
   --collect-data "faster_whisper" `
   --collect-data "edge_tts" `

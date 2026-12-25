@@ -22,10 +22,16 @@ import { FileDropZone } from '../components/FileDropZone';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { ResultCard } from '../components/ResultCard';
+import { ToolPanel } from '../components/ToolPanel';
+import { ToolSwitcher } from '../components/ToolScreen';
+import { SPECS } from '../lib/toolSpecs';
+import { TOOLS, getTool } from '../lib/toolRegistry';
+import { diffLines as compareLines } from '../lib/textTools';
 
 export const FileUtilitiesScreen: React.FC = () => {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<'rename' | 'hash' | 'verifier' | 'analyzer' | 'duplicate' | 'diff'>('rename');
+  const [activeTab, setActiveTab] = useState<'rename' | 'hash' | 'verifier' | 'analyzer' | 'duplicate' | 'diff' | 'zip' | 'unzip'>('rename');
+  const [zipFiles, setZipFiles] = useState<string[]>([]);
 
   // Rename states
   const [renameFiles, setRenameFiles] = useState<string[]>([]);
@@ -48,7 +54,8 @@ export const FileUtilitiesScreen: React.FC = () => {
     if (tab) setActiveTab(tab);
     const files = intent.files || [];
     if (!files.length) return;
-    if (tab === 'rename') handleRenameFilesChange(files);
+    if (tab === 'zip' || tab === 'unzip') setZipFiles(files);
+    else if (tab === 'rename') handleRenameFilesChange(files);
     else if (tab === 'verifier') handleVerifierFileChange(files.slice(0, 1));
     else handleHashFileChange(files.slice(0, 1));
   });
@@ -322,32 +329,13 @@ export const FileUtilitiesScreen: React.FC = () => {
   const handleComputeDiff = () => {
     const l1 = diffText1.split('\n');
     const l2 = diffText2.split('\n');
-    const lines = [];
-    const maxLen = Math.max(l1.length, l2.length);
-    for (let i = 0; i < maxLen; i++) {
-      const t1 = l1[i];
-      const t2 = l2[i];
-      if (t1 === t2) {
-        lines.push({ type: 'unchanged', text: t1 });
-      } else {
-        if (t1 !== undefined) lines.push({ type: 'removed', text: t1 });
-        if (t2 !== undefined) lines.push({ type: 'added', text: t2 });
-      }
-    }
-    setDiffLines(lines);
+    setDiffLines(compareLines(l1, l2));
   };
 
-  const tabs = [
-    { id: 'rename', label: t('file.tab_rename'), icon: FolderSync },
-    { id: 'hash', label: t('file.tab_hash'), icon: Hash },
-    { id: 'verifier', label: t('file.tab_verifier'), icon: ShieldCheck },
-    { id: 'analyzer', label: t('file.tab_analyzer'), icon: PieChart },
-    { id: 'duplicate', label: t('file.tab_duplicate'), icon: Files },
-    { id: 'diff', label: t('file.tab_diff'), icon: FileDiff },
-  ];
+  const tools = TOOLS.filter((x) => x.screen === 'file');
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12 animate-fade-in">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12 animate-fade-in">
       {/* Header */}
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-primary flex items-center gap-2">
@@ -359,31 +347,16 @@ export const FileUtilitiesScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-default space-x-1 overflow-x-auto pb-px">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setActiveTab(tab.id as any);
-                setResult(null);
-                setError('');
-              }}
-              className={`px-3 py-2 text-xs font-medium border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-secondary hover:text-primary hover:border-strong'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <ToolSwitcher
+        tools={tools}
+        active={activeTab}
+        onChange={(tab) => {
+          setActiveTab(tab as any);
+          setResult(null);
+          setError('');
+        }}
+      />
+      {(activeTab === 'zip' || activeTab === 'unzip') && <ToolPanel key={activeTab} tool={getTool(`file_${activeTab}`)!} spec={SPECS[`file_${activeTab}`]} files={zipFiles} onFiles={setZipFiles} />}
 
       {/* RENAME TAB */}
       {activeTab === 'rename' && (

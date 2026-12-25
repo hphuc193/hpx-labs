@@ -8,6 +8,7 @@ export interface GlobalSettings {
   overwriteAction: 'rename' | 'ask' | 'overwrite';
   autoOpenFolder: boolean;
   notifyOnComplete: boolean;
+  autoUpdate: boolean;
   favorites: string[];
   recentTools: string[];
   zoomToCursor: boolean;
@@ -30,6 +31,7 @@ export const defaultSettings: GlobalSettings = {
   overwriteAction: 'rename',
   autoOpenFolder: true,
   notifyOnComplete: true,
+  autoUpdate: true,
   favorites: ['img_compress', 'pdf_merge', 'media_convert', 'audio_stt'],
   recentTools: [],
   zoomToCursor: true,

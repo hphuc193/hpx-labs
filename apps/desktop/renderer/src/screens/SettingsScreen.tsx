@@ -31,6 +31,7 @@ import { useToast } from '../contexts/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { api, AppInfo } from '../lib/api';
+import { UpdatePanel } from '../components/UpdateButton';
 import { formatBytes } from '../lib/format';
 
 interface DiagCheck {
@@ -311,6 +312,11 @@ export const SettingsScreen: React.FC = () => {
         </div>
       </Section>
 
+      <Section icon={RefreshCw} title={t('settings.updates')} desc={t('settings.updates_desc')}>
+        <UpdatePanel />
+        <Toggle checked={settings.autoUpdate} onChange={(v) => updateSettings({ autoUpdate: v })} label={t('settings.auto_update')} desc={t('settings.auto_update_desc')} />
+      </Section>
+
       <Section
         icon={Stethoscope}
         title={t('settings.system_status')}
@@ -351,7 +357,7 @@ export const SettingsScreen: React.FC = () => {
             >
               {diag.healthy ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
               {diag.healthy ? t('settings.healthy') : t('settings.missing', { list: diag.missing_required.join(', ') })}
-              <span className="ml-auto text-muted font-mono">Python {diag.python_version}{diag.frozen ? ' · bundled' : ''}</span>
+              <span className="ml-auto text-muted font-mono">Python {diag.python_version}{diag.frozen ? ' (bundled)' : ''}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {diag.checks.map((c) => (
@@ -359,7 +365,7 @@ export const SettingsScreen: React.FC = () => {
                   <div className="min-w-0">
                     <span className="text-xs font-medium text-primary block">
                       {c.name}
-                      {!c.required && <span className="text-[10px] text-muted font-normal"> · {t('settings.optional')}</span>}
+                      {!c.required && <span className="text-[10px] text-muted font-normal"> ({t('settings.optional')})</span>}
                     </span>
                     <span className="text-[10px] text-muted block truncate" title={c.version || c.install_hint || ''}>
                       {c.available ? c.version || c.purpose : c.install_hint}
@@ -419,7 +425,7 @@ export const SettingsScreen: React.FC = () => {
             {info && (
               <p className="text-[10px] text-muted font-mono mt-1 flex items-center gap-1">
                 <Info className="w-3 h-3" />
-                Electron {info.electron} · Chromium {info.chrome.split('.')[0]} · Node {info.node} · {info.platform}-{info.arch} · {info.cpus} CPU · {info.totalMemGb} GB
+                Electron {info.electron}, Chromium {info.chrome.split('.')[0]}, {info.platform}-{info.arch}, {info.cpus} CPU, {info.totalMemGb} GB
               </p>
             )}
           </div>

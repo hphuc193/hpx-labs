@@ -3,6 +3,7 @@ import { Folder, FolderOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from './ui/Button';
 import { useSettings } from '../contexts/SettingsContext';
 import { useI18n } from '../contexts/I18nContext';
+import { stem } from '../lib/format';
 
 export interface OutputSettings {
   mode: 'source' | 'default' | 'custom';
@@ -17,13 +18,16 @@ interface OutputConfigProps {
   onChange: (settings: OutputSettings) => void;
   defaultSuffix?: string;
   sampleSourceFile?: string;
+  /** Shows an example file name when known */
+  sampleExt?: string;
 }
 
 export const OutputConfig: React.FC<OutputConfigProps> = ({
   settings,
   onChange,
   defaultSuffix = '_processed',
-  sampleSourceFile
+  sampleSourceFile,
+  sampleExt
 }) => {
   const { t } = useI18n();
   const { settings: globalSettings } = useSettings();
@@ -65,21 +69,14 @@ export const OutputConfig: React.FC<OutputConfigProps> = ({
         onClick={() => setIsExpanded(!isExpanded)}
         className="p-3 px-4 flex items-center justify-between cursor-pointer hover:bg-surface-hover transition-colors select-none"
       >
-        <div className="flex items-center gap-2">
-          <Folder className="w-4 h-4 text-secondary" />
-          <span className="font-medium text-primary">{t('output.title')}</span>
-          <span className="text-muted text-[11px] truncate max-w-[280px]">
-            ({getResolvedDestination()})
+        <div className="flex items-center gap-2 min-w-0">
+          <Folder className="w-4 h-4 text-secondary shrink-0" />
+          <span className="font-medium text-primary whitespace-nowrap">{t('output.title')}</span>
+          <span className="text-muted text-[11px] truncate" title={getResolvedDestination()}>
+            {settings.mode === 'source' ? t('output.mode_source') : getResolvedDestination()}
           </span>
         </div>
         <div className="flex items-center gap-2 text-muted">
-          <span className="text-[11px] hidden sm:inline">
-            {settings.mode === 'source'
-              ? t('output.mode_source')
-              : settings.mode === 'default'
-              ? t('output.mode_default')
-              : t('output.mode_custom')}
-          </span>
           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </div>
       </div>
@@ -121,7 +118,7 @@ export const OutputConfig: React.FC<OutputConfigProps> = ({
                 type="text"
                 readOnly
                 value={settings.customDir || ''}
-                placeholder="Chọn thư mục xuất tùy chỉnh..."
+                placeholder={t('action.browse_folder')}
                 className="flex-1 bg-surface border border-default rounded-lg px-3 py-1.5 text-xs text-primary font-mono outline-none"
               />
               <Button size="sm" onClick={handlePickCustomDir} icon={<FolderOpen className="w-3.5 h-3.5" />}>
@@ -153,6 +150,12 @@ export const OutputConfig: React.FC<OutputConfigProps> = ({
               />
             </div>
           </div>
+
+          {sampleSourceFile && sampleExt && (
+            <p className="text-[11px] text-muted truncate selectable">
+              {`${settings.prefix || ''}${stem(sampleSourceFile)}${settings.suffix || defaultSuffix}.${sampleExt}`}
+            </p>
+          )}
 
           {/* Auto open toggle */}
           <div className="flex items-center gap-2 pt-1">

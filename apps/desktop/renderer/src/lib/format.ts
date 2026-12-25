@@ -1,4 +1,4 @@
-/** Remove Vietnamese diacritics & lowercase — for accent-insensitive search. */
+/** Remove Vietnamese diacritics and lowercase, for accent-insensitive search. */
 export function normalizeText(s: string): string {
   return (s || '')
     .normalize('NFD')
@@ -19,7 +19,7 @@ export function fuzzyMatch(haystack: string, query: string): boolean {
 }
 
 export function formatBytes(bytes?: number | null, digits = 1): string {
-  if (bytes === undefined || bytes === null || isNaN(bytes)) return '—';
+  if (bytes === undefined || bytes === null || isNaN(bytes)) return '-';
   const abs = Math.abs(bytes);
   if (abs < 1024) return `${bytes} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
@@ -33,7 +33,7 @@ export function formatBytes(bytes?: number | null, digits = 1): string {
 }
 
 export function formatDuration(ms?: number | null): string {
-  if (ms === undefined || ms === null) return '—';
+  if (ms === undefined || ms === null) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const s = ms / 1000;
   if (s < 60) return `${s.toFixed(s < 10 ? 1 : 0)} s`;

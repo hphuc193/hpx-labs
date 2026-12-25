@@ -1,5 +1,5 @@
 """
-Pipeline engine — chạy một chuỗi bước xử lý trên một tệp.
+Pipeline engine: chạy một chuỗi bước xử lý trên một tệp.
 
 Mỗi bước nhận tệp đầu vào, ghi kết quả vào thư mục tạm riêng của lần chạy, và
 bước sau dùng kết quả của bước trước. Chỉ tệp cuối cùng được chuyển tới thư mục
@@ -14,6 +14,8 @@ ProgressFn = Optional[Callable[[int, str], None]]
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".ico"}
 VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v"}
+WORD_EXTS = {".docx", ".docm", ".doc", ".rtf", ".odt"}
+EXCEL_EXTS = {".xlsx", ".xlsm", ".xls", ".csv", ".tsv"}
 AUDIO_EXTS = {".mp3", ".wav", ".flac", ".ogg", ".aac", ".m4a", ".opus"}
 
 
@@ -199,6 +201,82 @@ def _step_audio_normalize(src, work, i, p):
     return out
 
 
+def _step_image_to_pdf(src, work, i, p):
+    from services.pdf_processing import pdf_extra
+    _require(src, IMAGE_EXTS, "image.to_pdf")
+    out = os.path.join(work, f"s{i}.pdf")
+    pdf_extra.images_to_pages([src], out, p.get("page_size", "a4"), float(p.get("margin_mm", 10)))
+    return out
+
+
+def _step_pdf_ocr(src, work, i, p):
+    from services.image_processing import ocr_ops
+    _require(src, {".pdf"}, "pdf.ocr")
+    out = os.path.join(work, f"s{i}.pdf")
+    ocr_ops.pdf_ocr(src, out, p.get("language", "vi"), "pdf")
+    return out
+
+
+def _step_pdf_redact(src, work, i, p):
+    from services.pdf_processing import pdf_extra
+    _require(src, {".pdf"}, "pdf.redact")
+    if not str(p.get("terms") or "").strip():
+        raise ValueError("Bước che thông tin cần nội dung cần che.")
+    out = os.path.join(work, f"s{i}.pdf")
+    pdf_extra.redact_text(src, out, str(p["terms"]).replace(";", "\n"))
+    return out
+
+
+def _step_pdf_to_word(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, {".pdf"}, "pdf.to_word")
+    out = os.path.join(work, f"s{i}.docx")
+    office_ops.pdf_to_word(src, out)
+    return out
+
+
+def _step_pdf_to_excel(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, {".pdf"}, "pdf.to_excel")
+    out = os.path.join(work, f"s{i}.xlsx")
+    office_ops.pdf_to_excel(src, out, layout=p.get("layout", "per_page"))
+    return out
+
+
+def _step_word_to_pdf(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, WORD_EXTS, "word.to_pdf")
+    out = os.path.join(work, f"s{i}.pdf")
+    office_ops.word_to_pdf(src, out)
+    return out
+
+
+def _step_word_replace(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, WORD_EXTS, "word.replace")
+    if not p.get("find"):
+        raise ValueError("Bước tìm và thay cần nội dung cần tìm.")
+    out = os.path.join(work, f"s{i}.docx")
+    office_ops.word_replace(src, out, p["find"], p.get("replace", ""), bool(p.get("match_case")))
+    return out
+
+
+def _step_excel_to_pdf(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, EXCEL_EXTS, "excel.to_pdf")
+    out = os.path.join(work, f"s{i}.pdf")
+    office_ops.excel_to_pdf(src, out, orientation=p.get("orientation", "auto"))
+    return out
+
+
+def _step_excel_clean(src, work, i, p):
+    from services.office_processing import office_ops
+    _require(src, EXCEL_EXTS, "excel.clean")
+    out = os.path.join(work, f"s{i}.xlsx")
+    office_ops.clean_excel(src, out, dedupe=bool(p.get("dedupe", True)))
+    return out
+
+
 STEPS: Dict[str, Callable[[str, str, int, Dict[str, Any]], str]] = {
     "image.resize": _step_image_resize,
     "image.adjust": _step_image_adjust,
@@ -211,6 +289,15 @@ STEPS: Dict[str, Callable[[str, str, int, Dict[str, Any]], str]] = {
     "pdf.watermark": _step_pdf_watermark,
     "pdf.page_numbers": _step_pdf_page_numbers,
     "pdf.protect": _step_pdf_protect,
+    "image.to_pdf": _step_image_to_pdf,
+    "pdf.ocr": _step_pdf_ocr,
+    "pdf.redact": _step_pdf_redact,
+    "pdf.to_word": _step_pdf_to_word,
+    "pdf.to_excel": _step_pdf_to_excel,
+    "word.to_pdf": _step_word_to_pdf,
+    "word.replace": _step_word_replace,
+    "excel.to_pdf": _step_excel_to_pdf,
+    "excel.clean": _step_excel_clean,
     "video.compress": _step_video_compress,
     "video.extract_audio": _step_video_extract_audio,
     "audio.convert": _step_audio_convert,

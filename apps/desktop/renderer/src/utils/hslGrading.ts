@@ -35,7 +35,7 @@ export interface ColorPairMeta {
 export const COLOR_PAIRS: ColorPairMeta[] = [
   {
     key: 'redCyan',
-    label: 'Đỏ — Lam ngọc',
+    label: 'Đỏ - Lam ngọc',
     colorA: '#EF4444',
     colorB: '#06B6D4',
     labelA: 'Đỏ (+)',
@@ -44,7 +44,7 @@ export const COLOR_PAIRS: ColorPairMeta[] = [
   },
   {
     key: 'greenMagenta',
-    label: 'Lục — Hồng tím',
+    label: 'Lục - Hồng tím',
     colorA: '#22C55E',
     colorB: '#EC4899',
     labelA: 'Lục (+)',
@@ -53,7 +53,7 @@ export const COLOR_PAIRS: ColorPairMeta[] = [
   },
   {
     key: 'blueYellow',
-    label: 'Lam — Vàng',
+    label: 'Lam - Vàng',
     colorA: '#3B82F6',
     colorB: '#EAB308',
     labelA: 'Lam (+)',
@@ -62,7 +62,7 @@ export const COLOR_PAIRS: ColorPairMeta[] = [
   },
   {
     key: 'orangeTeal',
-    label: 'Cam — Lam đậm (Teal)',
+    label: 'Cam - Lam đậm (Teal)',
     colorA: '#F97316',
     colorB: '#0D9488',
     labelA: 'Cam (+)',

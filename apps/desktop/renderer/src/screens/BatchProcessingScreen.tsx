@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Zap, Play, Square, RotateCcw, Download, Copy, Check, Image as ImageIcon, FileText, Video, Music, Hash } from 'lucide-react';
+import { Zap, Play, Square, RotateCcw, Download, Copy, Check, Image as ImageIcon, FileText, Video, Music, Hash, FileType2, FileSpreadsheet } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
@@ -31,6 +31,14 @@ const OPS: BatchOp[] = [
   { id: 'pdf_compress', kind: 'pdf', step: 'pdf.compress', suffix: '_compressed', name: { vi: 'Nén PDF', en: 'Compress PDFs' } },
   { id: 'pdf_watermark', kind: 'pdf', step: 'pdf.watermark', suffix: '_wm', name: { vi: 'Đóng dấu PDF', en: 'Watermark PDFs' } },
   { id: 'pdf_numbers', kind: 'pdf', step: 'pdf.page_numbers', suffix: '_numbered', name: { vi: 'Đánh số trang PDF', en: 'Number PDF pages' } },
+  { id: 'img_pdf', kind: 'image', step: 'image.to_pdf', suffix: '', name: { vi: 'Ảnh sang PDF', en: 'Images to PDF' } },
+  { id: 'pdf_word', kind: 'pdf', step: 'pdf.to_word', suffix: '', name: { vi: 'PDF sang Word', en: 'PDF to Word' } },
+  { id: 'pdf_excel', kind: 'pdf', step: 'pdf.to_excel', suffix: '', name: { vi: 'PDF sang Excel', en: 'PDF to Excel' } },
+  { id: 'pdf_ocr', kind: 'pdf', step: 'pdf.ocr', suffix: '_ocr', name: { vi: 'Đọc chữ bản scan (OCR)', en: 'OCR scanned PDFs' } },
+  { id: 'word_pdf', kind: 'word', step: 'word.to_pdf', suffix: '', name: { vi: 'Word sang PDF', en: 'Word to PDF' } },
+  { id: 'word_replace', kind: 'word', step: 'word.replace', suffix: '_replaced', name: { vi: 'Tìm và thay trong Word', en: 'Find and replace in Word' } },
+  { id: 'excel_pdf', kind: 'excel', step: 'excel.to_pdf', suffix: '', name: { vi: 'Excel sang PDF', en: 'Excel to PDF' } },
+  { id: 'excel_clean', kind: 'excel', step: 'excel.clean', suffix: '_clean', name: { vi: 'Làm sạch dữ liệu Excel', en: 'Clean Excel data' } },
   { id: 'video_compress', kind: 'video', step: 'video.compress', suffix: '_compressed', name: { vi: 'Nén / chuyển video', en: 'Compress videos' } },
   { id: 'video_audio', kind: 'video', step: 'video.extract_audio', suffix: '', name: { vi: 'Tách âm thanh từ video', en: 'Extract audio' } },
   { id: 'audio_convert', kind: 'audio', step: 'audio.convert', suffix: '', name: { vi: 'Chuyển đổi âm thanh', en: 'Convert audio' } },
@@ -38,7 +46,7 @@ const OPS: BatchOp[] = [
   { id: 'hash', kind: 'any', suffix: '', name: { vi: 'Tính mã băm SHA-256 / MD5', en: 'Compute SHA-256 / MD5 hashes' } }
 ];
 
-const KIND_ICON = { image: ImageIcon, pdf: FileText, video: Video, audio: Music, any: Hash };
+const KIND_ICON = { image: ImageIcon, pdf: FileText, word: FileType2, excel: FileSpreadsheet, video: Video, audio: Music, any: Hash };
 
 export const BatchProcessingScreen: React.FC = () => {
   const { t, language } = useI18n();
@@ -72,7 +80,7 @@ export const BatchProcessingScreen: React.FC = () => {
   const ineligible = files.length - eligible.length;
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { image: 0, pdf: 0, video: 0, audio: 0 };
+    const c: Record<string, number> = { image: 0, pdf: 0, word: 0, excel: 0, video: 0, audio: 0 };
     files.forEach((f) => {
       const k = kindOf(f);
       if (k) c[k]++;

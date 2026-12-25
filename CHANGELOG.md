@@ -1,5 +1,35 @@
 # Nhật Ký Thay Đổi (Changelog)
 
+## [2.0.0] - 2026-12-26
+### Word, Excel, PDF
+- Màn hình mới với 18 công cụ: chuyển đổi hai chiều Word, Excel, PDF; Markdown, HTML, TXT, CSV, JSON; PowerPoint.
+- Trộn thư từ Excel vào mẫu Word, ghép Word, tìm và thay trong nhiều tệp, gộp, tách và làm sạch Excel, lấy ảnh trong tệp Office.
+- PDF: chữ ký và con dấu, che thông tin nhạy cảm, đọc chữ bản scan (OCR), nhiều trang trên một tờ, cắt lề, lấy ảnh, sửa thông tin tài liệu.
+
+### Ảnh, video, âm thanh, tệp
+- Ảnh: nén theo KB, ảnh thẻ, ghép lưới, nối ảnh, chia ô, khung ảnh chụp màn hình, OCR, tạo GIF, bộ icon.
+- Video: nén theo MB, ghép, tốc độ, xoay, đổi tỷ lệ khung hình, đóng dấu, phụ đề, nhạc nền, trình chiếu, bảng ảnh thu nhỏ.
+- Âm thanh: ghép, tách theo khoảng lặng, tốc độ và cao độ, khử ồn.
+- Tệp và văn bản: nén, giải nén ZIP, đọc mã QR, tạo mật khẩu, xử lý văn bản.
+
+### Xem trước và trải nghiệm
+- Xem trước kết quả trước khi lưu: trang tài liệu, bảng, so sánh trước và sau, đoạn thử 6 giây.
+- Nút dùng tiếp kết quả cho công cụ khác, sắp xếp tệp bằng kéo thả, nhận diện loại tệp bằng màu.
+- 8 thao tác Office, OCR mới trong Xử lý hàng loạt (tổng 22) và 3 mẫu quy trình mới (tổng 8).
+- Giao diện mới, bỏ dấu gạch ngang dài và nút màu tím xanh trên toàn ứng dụng và trang tải.
+
+### Cập nhật ứng dụng
+- Bản cài đặt tự tải phiên bản mới và hiện nút **Khởi động lại để cập nhật**. Người dùng 1.5.1 trở về trước cần cài 2.0.0 một lần.
+- Workflow phát hành tải kèm `latest.yml` và `.blockmap`.
+
+### Sửa lỗi
+- Base64 không có ô chọn tệp; so sánh văn bản lệch dòng; ZIP mất tệp trùng tên; đổi kích thước làm méo ảnh; cắt video lệch mốc; ảnh chụp dọc bị xoay ngang.
+- Image Editor Studio: ảnh mở ra nằm giữa khung; kéo thả ảnh vào studio; Ctrl+O, Ctrl+N, Ctrl+S hoạt động; Ctrl+V dán được ảnh chụp màn hình.
+- Sửa các mô tả sai về độ chính xác và về việc xử lý cục bộ ở phần giọng nói.
+
+### Trang tải xuống
+- Thiết kế lại toàn bộ: bộ chọn định dạng, ảnh chụp theo giao diện sáng và tối, tìm trong 106 công cụ, hạt tương tác với chuột tạo hình DOCX, PDF, XLSX.
+
 ## [1.5.1] - 2026-12-22
 ### Sửa lỗi
 - Sửa lỗi bộ cài hiện màn hình trắng: workflow phát hành không build giao diện (`dist/`) trước khi đóng gói, nên `app.asar` thiếu giao diện (lỗi có từ v1.4.1).
@@ -34,13 +64,13 @@
 ## [1.2.0] - 2026-10-23
 ### Nâng Cấp Toàn Diện Bộ Ba Không Gian Sáng Tạo Chuyên Nghiệp (Image, Video & Diagram Studios)
 - **Nền Tảng Tương Tác Dùng Chung (Shared Interaction Foundation)**:
-  - Xây dựng hệ thống chuyển đổi tọa độ chuẩn xác giữa Màn hình, Khung nhìn Canvas và Tọa độ thực của Tài liệu ([`canvasNavigation.ts`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/utils/canvasNavigation.ts)).
+  - Xây dựng hệ thống chuyển đổi tọa độ chuẩn xác giữa Màn hình, Khung nhìn Canvas và Tọa độ thực của Tài liệu ([`canvasNavigation.ts`](apps/desktop/renderer/src/utils/canvasNavigation.ts)).
   - Hỗ trợ thao tác cuộn chuột phóng to/thu nhỏ tập trung chính xác tại vị trí con trỏ chuột (`Ctrl + Wheel`), giữ nguyên vị trí điểm ảnh dưới chuột.
   - Hỗ trợ phím `Space + Rê chuột trái` hoặc nhấn giữ chuột giữa để kéo Canvas tự do (Pan) mượt mà.
   - Phím tắt `0` để tự động thu phóng vừa vặn màn hình (Fit to viewport) và phím `1` để về 100% kích thước gốc.
-  - Xây dựng hệ thống quản lý lịch sử chỉnh sửa hoàn tác/làm lại dạng dòng lệnh ([`historyManager.ts`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/utils/historyManager.ts)) với cơ chế gom nhóm cử chỉ kéo thả (Coalescing), đảm bảo 1 cử chỉ kéo chỉ tạo ra 1 bước Undo.
+  - Xây dựng hệ thống quản lý lịch sử chỉnh sửa hoàn tác/làm lại dạng dòng lệnh ([`historyManager.ts`](apps/desktop/renderer/src/utils/historyManager.ts)) với cơ chế gom nhóm cử chỉ kéo thả (Coalescing), đảm bảo 1 cử chỉ kéo chỉ tạo ra 1 bước Undo.
   - Bổ sung bộ kiểm thử đơn vị toán học tương tác canvas: `tests/unit/test_canvas_interaction.py`.
-- **Image Studio - Cải Tiến Theo Tiêu Chuẩn Photoshop & Canva ([`ImageEditorStudio.tsx`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/screens/ImageEditorStudio.tsx))**:
+- **Image Studio - Cải Tiến Theo Tiêu Chuẩn Photoshop & Canva ([`ImageEditorStudio.tsx`](apps/desktop/renderer/src/screens/ImageEditorStudio.tsx))**:
   - Bổ sung thanh công cụ dọc với phím tắt chuyên nghiệp: Move (`V`), Pan (`H`), Crop (`C`), Brush (`B`), Eraser (`E`), Text (`T`), Shapes (`U`), Eyedropper (`I`).
   - Khung xén ảnh (Crop Overlay) tương tác hoàn chỉnh với **8 tay cầm** (Corners & Edges) và tỷ lệ khóa (Free, 1:1, 4:3, 16:9, 9:16), đường lưới tỷ lệ vàng 1/3 (Rule-of-Thirds).
   - Quản lý Layer trực quan (Background Base, Watermark, Vector Drawings) với độ mờ và bật/tắt hiển thị.
@@ -49,7 +79,7 @@
   - Kính lúp lấy mẫu màu (Eyedropper / Color Inspector): hiển thị chính xác mã màu HEX, RGB, HSL tại tọa độ con trỏ chuột.
   - Chế độ so sánh tức thì trước/sau (Before/After comparison).
   - Xuất ảnh đa định dạng (PNG, JPEG với thanh trượt chất lượng, WebP) và lưu dự án `.hptimg`.
-- **Diagram Studio - Đột Phá Thiết Kế Theo Chuẩn draw.io & Modeling ([`DiagramStudio.tsx`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/screens/DiagramStudio.tsx))**:
+- **Diagram Studio - Đột Phá Thiết Kế Theo Chuẩn draw.io & Modeling ([`DiagramStudio.tsx`](apps/desktop/renderer/src/screens/DiagramStudio.tsx))**:
   - Infinite Canvas với nền lưới chấm (Dot Grid) thu phóng không giới hạn.
   - Thư viện hình học phân loại theo danh mục: **Microservices & Cloud** (API Gateway, Microservice Worker, PostgreSQL DB, Redis Cache, RabbitMQ, Web Client, Cloud), **Flowchart** (Start/End, Process, Decision, Data I/O), và **UML**.
   - Kết nối từ tính 4 cổng (Magnetic Ports): kéo thả từ cổng tròn để tạo kết nối tự động bẻ góc 90° (Orthogonal Routing) và mũi tên chỉ hướng.
@@ -61,7 +91,7 @@
     - Thanh điều khiển Play, Pause, Reset, Scrubber nhảy từng bước xử lý và tùy chọn tốc độ (0.5x, 1x, 2x).
     - Thư viện mẫu tải sẵn: Kiến trúc Microservices phân tán và Quy trình Flowchart.
     - Xuất tệp vector SVG tĩnh độ phân giải cao và **Animated SVG** với CSS `@keyframes` tự chạy chuyển động.
-- **Video Studio - Nâng Cấp Bàn Dựng Theo Chuẩn CapCut Desktop ([`VideoEditorStudio.tsx`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/screens/VideoEditorStudio.tsx))**:
+- **Video Studio - Nâng Cấp Bàn Dựng Theo Chuẩn CapCut Desktop ([`VideoEditorStudio.tsx`](apps/desktop/renderer/src/screens/VideoEditorStudio.tsx))**:
   - Dòng thời gian đa rãnh (Multi-track Timeline) tách biệt: Video 1, Video 2 Overlay, Text Overlay, Audio 1, Audio 2.
   - Thước đo thời gian trực quan với đầu đọc (Playhead) kéo thả và hiển thị đồng hồ timecode HUD chính xác đến mili-giây.
   - Tương tác clip trực quan: kéo clip di chuyển trên dòng thời gian, tay cầm co kéo In/Out Trim ở hai đầu clip để cắt ngắn/dài clip trực tiếp.
@@ -69,8 +99,8 @@
   - Bảng Inspector chi tiết: Tọa độ X/Y, tỷ lệ thu phóng (Scale 20%-300%), độ trong suốt (Opacity), âm lượng clip (0%-200%), Fade In / Fade Out âm thanh, và nội dung phụ đề Text.
   - Tích hợp động cơ FFmpeg kết xuất video chất lượng cao (1080p, 720p, 4K với các thùng chứa MP4, MKV, WebM).
 - **Cài Đặt & Hướng Dẫn Phím Tắt**:
-  - Cập nhật [`SettingsScreen.tsx`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/screens/SettingsScreen.tsx) bổ sung mục "Tùy Chọn Không Gian Sáng Tạo & Thao Tác Chuột" (Zoom to Cursor, Snap to Grid).
-  - Cập nhật [`ShortcutsModal.tsx`](file:///D:/hphuc-toolkit/apps/desktop/renderer/src/components/ShortcutsModal.tsx) và tạo [`docs/SHORTCUTS.md`](file:///D:/hphuc-toolkit/docs/SHORTCUTS.md).
+  - Cập nhật [`SettingsScreen.tsx`](apps/desktop/renderer/src/screens/SettingsScreen.tsx) bổ sung mục "Tùy Chọn Không Gian Sáng Tạo & Thao Tác Chuột" (Zoom to Cursor, Snap to Grid).
+  - Cập nhật [`ShortcutsModal.tsx`](apps/desktop/renderer/src/components/ShortcutsModal.tsx) và tạo [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md).
 
 ## [1.1.0] - 2026-10-23
 ### Nâng Cấp Không Gian Làm Việc Chuyên Sâu, Công Cụ Sáng Tạo & Khắc Phục Lỗi Mã Hóa Unicode

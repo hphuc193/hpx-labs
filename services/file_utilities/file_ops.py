@@ -37,19 +37,32 @@ def create_zip(
 ) -> Dict[str, Any]:
     os.makedirs(os.path.dirname(os.path.abspath(output_zip_path)), exist_ok=True)
     
+    out_abs = os.path.abspath(output_zip_path).lower()
+    used = set()
+
+    def unique(name: str) -> str:
+        """Files with the same name from different folders must not overwrite each other."""
+        base, ext = os.path.splitext(name)
+        candidate, n = name, 1
+        while candidate.lower() in used:
+            candidate = f"{base} ({n}){ext}"
+            n += 1
+        used.add(candidate.lower())
+        return candidate
+
     with zipfile.ZipFile(output_zip_path, 'w', compression=compression_level) as zf:
         for item in items_to_zip:
-            if not os.path.exists(item):
-                continue
             if os.path.isfile(item):
-                zf.write(item, os.path.basename(item))
+                zf.write(item, unique(os.path.basename(item)))
             elif os.path.isdir(item):
+                root_name = unique(os.path.basename(os.path.normpath(item)))
                 for root, _, files in os.walk(item):
                     for file in files:
                         full_path = os.path.join(root, file)
-                        rel_path = os.path.relpath(full_path, os.path.dirname(item))
-                        zf.write(full_path, rel_path)
-                        
+                        if os.path.abspath(full_path).lower() == out_abs:
+                            continue
+                        zf.write(full_path, os.path.join(root_name, os.path.relpath(full_path, item)))
+
     return {
         "output_path": output_zip_path,
         "size_bytes": os.path.getsize(output_zip_path),
@@ -76,7 +89,8 @@ def extract_zip(zip_path: str, extract_dir: str) -> Dict[str, Any]:
             
     return {
         "extract_dir": extract_dir,
-        "extracted_count": len(extracted_files)
+        "extracted_count": len(extracted_files),
+        "message": f"Đã giải nén {len(extracted_files)} mục."
     }
 
 def analyze_folder(folder_path: str, top_n_large_files: int = 20) -> Dict[str, Any]:

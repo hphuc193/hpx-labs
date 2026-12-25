@@ -2,7 +2,7 @@
  * Shared catalogue of pipeline steps (mirrors services/automation/pipeline.py STEPS).
  * Used by the Workflow Builder and Batch Processing screens.
  */
-export type MediaKind = 'image' | 'pdf' | 'video' | 'audio';
+export type MediaKind = 'image' | 'pdf' | 'word' | 'excel' | 'video' | 'audio';
 
 export interface ParamDef {
   key: string;
@@ -30,6 +30,8 @@ const L = (vi: string, en: string) => ({ vi, en });
 export const KIND_EXTS: Record<MediaKind, string[]> = {
   image: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tif', 'tiff', 'gif', 'ico'],
   pdf: ['pdf'],
+  word: ['docx', 'docm', 'doc', 'rtf', 'odt'],
+  excel: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv'],
   video: ['mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v'],
   audio: ['mp3', 'wav', 'flac', 'ogg', 'aac', 'm4a', 'opus']
 };
@@ -204,6 +206,104 @@ export const STEP_DEFS: StepDef[] = [
     params: [{ key: 'password', label: L('Mật khẩu', 'Password'), type: 'password', default: '' }]
   },
   {
+    type: 'image.to_pdf',
+    kind: 'image',
+    produces: 'pdf',
+    name: L('Ảnh sang PDF', 'Image to PDF'),
+    params: [
+      {
+        key: 'page_size',
+        label: L('Khổ giấy', 'Page size'),
+        type: 'select',
+        default: 'a4',
+        options: [
+          { value: 'a4', label: L('A4', 'A4') },
+          { value: 'a5', label: L('A5', 'A5') },
+          { value: 'letter', label: L('Letter', 'Letter') }
+        ]
+      },
+      { key: 'margin_mm', label: L('Lề (mm)', 'Margin (mm)'), type: 'number', default: 10, min: 0, max: 50 }
+    ]
+  },
+  {
+    type: 'pdf.ocr',
+    kind: 'pdf',
+    name: L('Đọc chữ bản scan (OCR)', 'OCR scanned PDF'),
+    params: [
+      {
+        key: 'language',
+        label: L('Ngôn ngữ', 'Language'),
+        type: 'select',
+        default: 'vi',
+        options: [
+          { value: 'vi', label: L('Tiếng Việt', 'Vietnamese') },
+          { value: 'en-US', label: L('Tiếng Anh', 'English') }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'pdf.redact',
+    kind: 'pdf',
+    name: L('Che thông tin nhạy cảm', 'Redact text'),
+    params: [{ key: 'terms', label: L('Nội dung cần che', 'Text to redact'), type: 'text', default: '', placeholder: 'Nguyễn Văn A; 0901234567' }]
+  },
+  { type: 'pdf.to_word', kind: 'pdf', produces: 'word', name: L('PDF sang Word', 'PDF to Word'), params: [] },
+  {
+    type: 'pdf.to_excel',
+    kind: 'pdf',
+    produces: 'excel',
+    name: L('PDF sang Excel', 'PDF to Excel'),
+    params: [
+      {
+        key: 'layout',
+        label: L('Bố cục', 'Layout'),
+        type: 'select',
+        default: 'per_page',
+        options: [
+          { value: 'per_page', label: L('Mỗi trang một sheet', 'One sheet per page') },
+          { value: 'single', label: L('Gộp một sheet', 'Single sheet') }
+        ]
+      }
+    ]
+  },
+  { type: 'word.to_pdf', kind: 'word', produces: 'pdf', name: L('Word sang PDF', 'Word to PDF'), params: [] },
+  {
+    type: 'word.replace',
+    kind: 'word',
+    name: L('Tìm và thay trong Word', 'Find and replace in Word'),
+    params: [
+      { key: 'find', label: L('Tìm', 'Find'), type: 'text', default: '' },
+      { key: 'replace', label: L('Thay bằng', 'Replace with'), type: 'text', default: '' },
+      { key: 'match_case', label: L('Phân biệt hoa thường', 'Match case'), type: 'checkbox', default: false }
+    ]
+  },
+  {
+    type: 'excel.to_pdf',
+    kind: 'excel',
+    produces: 'pdf',
+    name: L('Excel sang PDF', 'Excel to PDF'),
+    params: [
+      {
+        key: 'orientation',
+        label: L('Hướng giấy', 'Orientation'),
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: L('Tự động', 'Auto') },
+          { value: 'portrait', label: L('Dọc', 'Portrait') },
+          { value: 'landscape', label: L('Ngang', 'Landscape') }
+        ]
+      }
+    ]
+  },
+  {
+    type: 'excel.clean',
+    kind: 'excel',
+    name: L('Làm sạch dữ liệu Excel', 'Clean Excel data'),
+    params: [{ key: 'dedupe', label: L('Xóa dòng trùng lặp', 'Remove duplicate rows'), type: 'checkbox', default: true }]
+  },
+  {
     type: 'video.compress',
     kind: 'video',
     name: L('Nén / Chuyển video', 'Compress / convert video'),
@@ -350,6 +450,9 @@ export function validatePipeline(steps: PipelineStep[], lang: 'vi' | 'en'): stri
     }
     if (s.type === 'image.watermark' || s.type === 'pdf.watermark') {
       if (!String(s.params.text || '').trim()) errs.push(lang === 'vi' ? `Bước ${i + 1}: thiếu nội dung đóng dấu.` : `Step ${i + 1}: watermark text is empty.`);
+    }
+    if ((s.type === 'pdf.redact' && !String(s.params.terms || '').trim()) || (s.type === 'word.replace' && !s.params.find)) {
+      errs.push(lang === 'vi' ? `Bước ${i + 1}: thiếu nội dung cần tìm.` : `Step ${i + 1}: search text is empty.`);
     }
     if (s.type === 'pdf.protect' && !s.params.password) {
       errs.push(lang === 'vi' ? `Bước ${i + 1}: thiếu mật khẩu.` : `Step ${i + 1}: password is empty.`);

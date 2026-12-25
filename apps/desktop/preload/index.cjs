@@ -60,5 +60,12 @@ contextBridge.exposeInMainWorld('api', {
   getPendingFiles: () => ipcRenderer.invoke('app:get_pending_files'),
   cleanTemp: () => ipcRenderer.invoke('app:clean_temp'),
   openLogsFolder: () => ipcRenderer.invoke('app:open_logs'),
-  onOpenFiles: subscribe('app:open-files')
+  onOpenFiles: subscribe('app:open-files'),
+
+  // Updates
+  getUpdate: () => ipcRenderer.invoke('update:get'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  restartToUpdate: () => ipcRenderer.invoke('update:restart'),
+  onUpdate: subscribe('update:state')
 });

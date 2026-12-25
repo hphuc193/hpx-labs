@@ -1,386 +1,394 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPX labs — Bộ công cụ xử lý tệp tin cục bộ cho Windows</title>
-  <meta name="description" content="HPX labs: xử lý ảnh AI, PDF, video FFmpeg, chuyển giọng nói thành văn bản, xử lý hàng loạt và quy trình tự động. Xử lý cục bộ mặc định, miễn phí, mã nguồn mở cho Windows 10/11." />
-  <meta name="theme-color" content="#07070a" />
-  <meta property="og:title" content="HPX labs — Bộ công cụ xử lý tệp tin cục bộ" />
-  <meta property="og:description" content="Ảnh AI, PDF, Video, Âm thanh, Hàng loạt & Tự động hóa trong một ứng dụng Windows miễn phí." />
-  <meta property="og:image" content="./assets/screen-home.webp" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HPX labs - Đổi Word, Excel, PDF ngay trên máy Windows</title>
+  <meta name="description" content="Ứng dụng Windows miễn phí với 106 công cụ cho Word, Excel, PDF, ảnh, video và âm thanh. Xem trước kết quả trước khi lưu, tệp được xử lý trên máy bạn." />
+  <meta name="theme-color" content="#f5f6f7" />
+  <meta property="og:title" content="HPX labs - Đổi Word, Excel, PDF ngay trên máy Windows" />
+  <meta property="og:description" content="106 công cụ cho Word, Excel, PDF, ảnh, video và âm thanh. Miễn phí, mã nguồn mở." />
+  <meta property="og:image" content="https://hphuc193.github.io/hpx-labs/assets/word-light.webp" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
-  <link rel="preload" as="image" href="./assets/screen-home.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
   <script>
-    // Apply saved theme before paint to avoid a flash
-    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('hpx_web_theme') || 'dark'); } catch (e) {}
+    // Set the theme before the first paint
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('hpx_web_theme'); } catch (e) {}
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
-  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" /></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5" /></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15m0 0-3.5-3.5M19 8l-3.5 3.5M20 16H5m0 0 3.5-3.5M5 16l3.5 3.5" /></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-3.9L4 9m0-5v5h5M4 13a8 8 0 0 0 14.3 3.9L20 15m0 5v-5h-5" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16" /></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" /></symbol>
+  </svg>
 
-  <header class="navbar" id="navbar">
-    <div class="container nav-inner">
-      <a href="#top" class="brand" aria-label="HPX labs — về đầu trang">
-        <span class="brand-logo-box">
-          <img src="./assets/logo-white.png" alt="" class="logo-dark" width="18" height="18" />
-          <img src="./assets/logo-black.png" alt="" class="logo-light" width="18" height="18" />
-        </span>
-        <span class="brand-name">HPX labs</span>
+  <a class="skip" href="#main">Tới nội dung chính</a>
+
+  <header class="nav" id="navbar">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top" aria-label="HPX labs, về đầu trang">
+        <img class="on-light" src="./assets/logo-black.png" alt="" width="26" height="26" />
+        <img class="on-dark" src="./assets/logo-white.png" alt="" width="26" height="26" />
+        HPX labs
       </a>
-      <nav class="nav-links" id="nav-links" aria-label="Điều hướng chính">
-        <a href="#features">Tính năng</a>
-        <a href="#whats-new">Có gì mới</a>
-        <a href="#security">Bảo mật</a>
-        <a href="#install-guide">Cài đặt</a>
-        <a href="#faq">Hỏi đáp</a>
+      <nav id="nav-links" aria-label="Chính">
+        <a href="#doi">Đổi định dạng</a>
+        <a href="#xem-truoc">Xem trước</a>
+        <a href="#cong-cu">Công cụ</a>
+        <a href="#cap-nhat">Cập nhật</a>
+        <a href="#hoi-dap">Hỏi đáp</a>
       </nav>
-      <div class="nav-actions">
-        <a id="nav-github" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Mã nguồn trên GitHub">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-          <span class="gh-stars" id="gh-stars" hidden></span>
-        </a>
-        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Đổi giao diện sáng / tối">
-          <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        </button>
-        <a href="#download" class="btn btn-sm btn-primary nav-cta">Tải xuống</a>
-        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="nav-links">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
+      <div class="nav-act">
+        <a class="link-gh" id="nav-github" href="https://github.com/hphuc193/hpx-labs">GitHub</a>
+        <button class="sq" id="theme-toggle" type="button" aria-label="Đổi giao diện sáng, tối"><svg><use href="#i-sun" /></svg></button>
+        <a class="btn small" href="#tai-ve">Tải về</a>
+        <button class="sq menu" id="menu-btn" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="nav-links"><svg><use href="#i-menu" /></svg></button>
       </div>
     </div>
   </header>
 
   <main id="main">
-    <!-- ============ HERO ============ -->
     <section class="hero" id="top">
-      <canvas id="particles" class="particles" aria-hidden="true"></canvas>
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-grid" aria-hidden="true"></div>
-
-      <div class="container hero-inner">
-        <a href="#whats-new" class="announce reveal" id="release-badge">
-          <span class="announce-tag">Mới</span>
-          <span id="release-version-label">v1.5.0<span class="announce-text-extra"> · Worker thường trực, PDF Organizer, Hàng loạt 2.0</span><span class="announce-short"> đã có gì mới</span></span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </a>
-
-        <h1 class="hero-title reveal" style="--d: 80ms">
-          Mọi công cụ xử lý tệp.<br />
-          <span class="gradient-text">Chạy ngay trên máy bạn.</span>
-        </h1>
-        <p class="hero-desc reveal" style="--d: 160ms">
-          Ảnh AI, PDF, Video FFmpeg, chuyển giọng nói thành văn bản, xử lý hàng loạt và quy trình tự động —
-          gói gọn trong một ứng dụng Windows. Không quảng cáo, không theo dõi, hoàn toàn miễn phí.
-        </p>
-
-        <div class="hero-actions reveal" style="--d: 240ms" id="download">
-          <a id="btn-download-installer" href="#" class="btn btn-lg btn-primary btn-shine magnetic" rel="noopener noreferrer">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9Zm8.3 1.2L21 21.5V13h-9.7v7.1Zm0-16.2v7.2H21V2.5l-9.7 1.4Z"/></svg>
-            <span>Tải cho Windows</span>
-            <span class="btn-meta" id="hero-size"></span>
-          </a>
-          <a id="btn-download-portable" href="#" class="btn btn-lg btn-secondary magnetic" rel="noopener noreferrer">
-            <span>Bản Portable (.zip)</span>
-          </a>
-        </div>
-        <p class="hero-meta reveal" style="--d: 320ms">
-          <span id="meta-os">Windows 10 / 11 · 64-bit</span>
-          <span class="sep">•</span>
-          <span>Giấy phép MIT</span>
-          <span class="sep">•</span>
-          <a id="btn-all-releases" href="#" target="_blank" rel="noopener noreferrer">Tất cả phiên bản</a>
-        </p>
-
-        <!-- Product shot -->
-        <div class="showcase reveal" style="--d: 380ms">
-          <div class="showcase-tabs" role="tablist" aria-label="Ảnh chụp ứng dụng">
-            <button role="tab" aria-selected="true" data-shot="home">Trang chủ</button>
-            <button role="tab" aria-selected="false" data-shot="pdf">Sắp xếp trang PDF</button>
-            <button role="tab" aria-selected="false" data-shot="settings">Kiểm tra hệ thống</button>
+      <canvas id="particles" aria-hidden="true"></canvas>
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <h1>Word, Excel, PDF.<br />Đổi qua lại ngay trên máy bạn.</h1>
+          <p class="lead">106 công cụ cho tài liệu, ảnh, video và âm thanh trong một ứng dụng Windows miễn phí. Xem trước kết quả rồi mới lưu.</p>
+          <div class="cta">
+            <a class="btn split" id="btn-download-installer" href="https://github.com/hphuc193/hpx-labs/releases/latest">
+              <svg><use href="#i-down" /></svg>
+              <span>Tải cho Windows</span>
+              <em id="hero-size">64-bit</em>
+            </a>
+            <a class="btn line" id="btn-download-portable" href="https://github.com/hphuc193/hpx-labs/releases/latest">Bản không cần cài đặt</a>
           </div>
-          <div class="window tilt" id="showcase-window">
-            <div class="window-bar">
-              <span class="dots"><i></i><i></i><i></i></span>
-              <span class="window-title">HPX labs</span>
-              <span></span>
-            </div>
-            <div class="window-body">
-              <img id="shot-img" src="./assets/screen-home.webp" alt="Giao diện trang chủ HPX labs với Thả tệp thông minh và công cụ yêu thích" width="1633" height="1029" />
-            </div>
-            <div class="window-shine" aria-hidden="true"></div>
+          <p class="fine" id="meta-os">Windows 10 và 11, 64-bit. Không cần tài khoản.</p>
+        </div>
+        <div class="shape-pick" role="group" aria-label="Đổi hình của hạt">
+          <button type="button" data-shape="0" aria-pressed="true" class="k-docx">DOCX</button>
+          <button type="button" data-shape="1" aria-pressed="false" class="k-pdf">PDF</button>
+          <button type="button" data-shape="2" aria-pressed="false" class="k-xlsx">XLSX</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="doi">
+      <div class="wrap">
+        <h2>Bạn có tệp gì, cần thành gì?</h2>
+        <div class="conv" id="conv">
+          <div class="conv-side">
+            <p id="from-l">Tôi có</p>
+            <div class="files" role="radiogroup" aria-labelledby="from-l" id="from"></div>
+          </div>
+          <button class="sq swap" id="swap" type="button" aria-label="Đảo chiều"><svg><use href="#i-swap" /></svg></button>
+          <div class="conv-side">
+            <p id="to-l">Tôi cần</p>
+            <div class="files" role="radiogroup" aria-labelledby="to-l" id="to"></div>
+          </div>
+          <div class="conv-out" aria-live="polite">
+            <strong id="conv-name">Word sang PDF</strong>
+            <p id="conv-desc">Giữ phông chữ, bảng và ảnh. Dùng Microsoft Office nếu máy có cài, không có thì dùng bộ dựng trang tích hợp.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ STATS ============ -->
-    <section class="stats-strip">
-      <div class="container stats-grid">
-        <div class="stat reveal"><span class="stat-num" data-count="49">0</span><span class="stat-label">Công cụ tích hợp</span></div>
-        <div class="stat reveal" style="--d: 80ms"><span class="stat-num" data-count="5">0</span><span class="stat-label">Mẫu quy trình có sẵn</span></div>
-        <div class="stat reveal" style="--d: 160ms"><span class="stat-num" data-count="14">0</span><span class="stat-label">Thao tác hàng loạt</span></div>
-        <div class="stat reveal" style="--d: 240ms"><span class="stat-num" data-count="0">0</span><span class="stat-label">Quảng cáo &amp; theo dõi</span></div>
-      </div>
-    </section>
-
-    <!-- ============ MARQUEE ============ -->
-    <section class="marquee" aria-label="Một số công cụ có sẵn">
-      <div class="marquee-track">
-        <span>Tách nền AI</span><span>Nén ảnh</span><span>Ghép PDF</span><span>Đóng dấu PDF</span><span>Đánh số trang</span><span>Whisper Offline</span><span>Phụ đề SRT/VTT</span><span>Chuyển đổi video</span><span>Xuất GIF</span><span>Nhân bản giọng nói</span><span>Đổi tên hàng loạt</span><span>Tìm tệp trùng lặp</span><span>SHA-256</span><span>JSON Formatter</span><span>JWT Decoder</span><span>QR Code</span><span>Xóa EXIF</span><span>Chuẩn hóa âm lượng</span>
-      </div>
-    </section>
-
-    <!-- ============ FEATURES (bento) ============ -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Tính năng</span>
-          <h2>Một workspace thay cho cả chục ứng dụng</h2>
-          <p class="muted">Mỗi công cụ chạy động cơ xử lý thật — Pillow, OpenCV, PyMuPDF, FFmpeg, Whisper — ngay trên máy bạn.</p>
-        </div>
-
-        <div class="bento">
-          <article class="b-card b-wide spotlight reveal">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div>
-            <h3>Image Editor Studio &amp; AI</h3>
-            <p>Xóa vật thể bằng AI, chỉnh sửa theo câu lệnh, tách nền cục bộ với <code>rembg</code>, đường cong HSL, 15 bộ lọc phong cách, cắt khóa tỷ lệ và watermark kéo thả.</p>
-            <div class="chips"><span>Inpaint</span><span>Remove BG</span><span>WebP</span><span>EXIF</span></div>
-          </article>
-          <article class="b-card spotlight reveal" style="--d: 80ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
-            <h3>PDF Suite</h3>
-            <p>Sắp xếp trang bằng ảnh thu nhỏ kéo thả, đóng dấu, đánh số trang, nén 4 mức, khóa / gỡ mật khẩu.</p>
-          </article>
-          <article class="b-card spotlight reveal" style="--d: 120ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/></svg></div>
-            <h3>Video &amp; FFmpeg</h3>
-            <p>Chuyển đổi MP4/WebM/MKV, nén CRF, cắt chính xác, xuất GIF bảng màu tối ưu, tách âm thanh.</p>
-          </article>
-          <article class="b-card spotlight reveal" style="--d: 160ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></div>
-            <h3>Giọng nói AI</h3>
-            <p>Âm thanh/video sang văn bản &amp; phụ đề bằng Google Speech, Whisper offline hoặc Whisper Cloud; đọc văn bản và nhân bản giọng nói.</p>
-          </article>
-          <article class="b-card b-wide spotlight reveal" style="--d: 200ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></div>
-            <h3>Xử lý hàng loạt &amp; Quy trình tự động</h3>
-            <p>Thả cả thư mục, chọn thao tác, chạy song song nhiều tệp. Ghép nhiều bước thành quy trình — <em>Resize → Watermark → WebP</em> — lưu lại và chia sẻ bằng tệp <code>.hpxflow.json</code>.</p>
-            <div class="flow" aria-hidden="true">
-              <span class="flow-node">Ảnh gốc</span><span class="flow-line"></span>
-              <span class="flow-node">Resize 1200px</span><span class="flow-line"></span>
-              <span class="flow-node">Watermark</span><span class="flow-line"></span>
-              <span class="flow-node accent">WebP</span>
-            </div>
-          </article>
-          <article class="b-card spotlight reveal" style="--d: 240ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg></div>
-            <h3>Tiện ích tệp tin</h3>
-            <p>Đổi tên hàng loạt có hoàn tác, tìm tệp trùng → Thùng rác, mã băm, phân tích dung lượng.</p>
-          </article>
-          <article class="b-card spotlight reveal" style="--d: 280ms">
-            <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></div>
-            <h3>Công cụ lập trình</h3>
-            <p>JSON/YAML/CSV/SQL formatter, JWT decoder, Regex tester, Markdown &amp; SVG preview, QR, UUID.</p>
-          </article>
+    <section class="band alt" id="xem-truoc">
+      <div class="wrap">
+        <h2>Thấy kết quả trước khi lưu</h2>
+        <p class="sub">Chọn tệp là khung bên phải dựng thử ngay. Đổi tùy chọn, bản xem trước đổi theo. Tệp gốc không bị ghi đè.</p>
+        <div class="shots">
+          <div class="shot-tabs" role="tablist" aria-label="Màn hình ứng dụng">
+            <button role="tab" type="button" aria-selected="true" aria-controls="shot" data-shot="word" class="k-docx"><b>Word sang PDF</b><span>Xem từng trang, phóng to để kiểm tra bảng.</span></button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="shot" data-shot="excel" class="k-xlsx"><b>Làm sạch Excel</b><span>Biết trước sẽ xóa bao nhiêu dòng trùng, dòng trống.</span></button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="shot" data-shot="pdf" class="k-pdf"><b>Sắp xếp trang PDF</b><span>Kéo thả trang, xoay, xóa trên ảnh thu nhỏ.</span></button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="shot" data-shot="image" class="k-img"><b>Nén ảnh</b><span>Kéo thanh trượt để so ảnh trước và sau.</span></button>
+            <button role="tab" type="button" aria-selected="false" aria-controls="shot" data-shot="home" class="k-any"><b>Thả tệp thông minh</b><span>Thả tệp vào trang chủ, app gợi ý công cụ hợp loại tệp.</span></button>
+          </div>
+          <div class="shot" id="shot" role="tabpanel">
+            <img id="shot-img" src="./assets/word-light.webp" width="1920" height="1200" alt="Màn hình Word sang PDF với bản xem trước hợp đồng ở bên phải" />
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ WHAT'S NEW ============ -->
-    <section class="section" id="whats-new">
-      <div class="container split">
-        <div class="reveal">
-          <span class="eyebrow">Có gì mới trong v1.5.0</span>
-          <h2>Nhanh hơn. An toàn hơn. Tự động hơn.</h2>
-          <p class="muted">Bản nâng cấp lớn nhất từ trước tới nay — viết lại lõi xử lý và trải nghiệm từ đầu.</p>
-          <ul class="timeline">
-            <li class="reveal"><strong>Bộ xử lý thường trực</strong><span>Tác vụ thứ hai trở đi bắt đầu trong vài mili-giây thay vì ~3 giây; có hàng đợi và nút hủy thật.</span></li>
-            <li class="reveal"><strong>Không bao giờ ghi đè tệp gốc</strong><span>Tệp kết quả trùng tên được tự đổi tên, hỏi bạn hoặc ghi đè — tùy cài đặt.</span></li>
-            <li class="reveal"><strong>Thả tệp thông minh</strong><span>Thả bất kỳ tệp nào vào trang chủ để nhận gợi ý công cụ phù hợp.</span></li>
-            <li class="reveal"><strong>Trung tâm tác vụ &amp; thông báo</strong><span>Theo dõi tiến trình trên taskbar, nhận thông báo Windows khi tác vụ dài hoàn tất.</span></li>
-            <li class="reveal"><strong>Kiểm tra hệ thống thực tế</strong><span>Xem ngay Python, FFmpeg và từng thư viện đã sẵn sàng hay còn thiếu.</span></li>
+    <section class="band" id="cong-cu">
+      <div class="wrap">
+        <div class="tools-head">
+          <h2>Tất cả 106 công cụ</h2>
+          <label class="search"><svg><use href="#i-search" /></svg><input id="tool-q" type="search" placeholder="Tìm: chữ ký, phụ đề, ảnh thẻ..." aria-label="Tìm công cụ" /></label>
+        </div>
+        <p class="none" id="tool-none" hidden>Chưa có công cụ này. <a href="https://github.com/hphuc193/hpx-labs/issues">Gửi đề xuất trên GitHub</a>.</p>
+        <div class="tools" id="tools">
+        <section class="group" data-group="office">
+          <h3>Word, Excel, PowerPoint <span>18</span></h3>
+          <ul>
+            <li><b>Word sang PDF</b><small>Giữ phông chữ, bảng, ảnh. Dùng Microsoft Office nếu máy có cài</small></li>
+            <li><b>PDF sang Word</b><small>Tạo tệp .docx chỉnh sửa được, giữ bố cục và bảng</small></li>
+            <li><b>Word sang Excel</b><small>Lấy mọi bảng trong tài liệu, mỗi bảng một sheet</small></li>
+            <li><b>Ghép tệp Word</b><small>Nối nhiều tài liệu thành một, giữ định dạng</small></li>
+            <li><b>Tìm và thay trong Word</b><small>Thay chữ trong nhiều tệp cùng lúc, giữ nguyên định dạng</small></li>
+            <li><b>Trộn thư từ Excel</b><small>Điền dữ liệu Excel vào mẫu Word, tạo hàng loạt văn bản</small></li>
+            <li><b>Word sang Markdown, HTML, TXT</b><small>Xuất nội dung sạch cho web hoặc ghi chú</small></li>
+            <li><b>Markdown, TXT sang Word, PDF</b><small>Biến ghi chú thành tài liệu có định dạng</small></li>
+            <li><b>Excel sang PDF</b><small>Tự co cột vừa trang, chọn hướng giấy</small></li>
+            <li><b>PDF sang Excel</b><small>Nhận diện bảng trong PDF và đổi số đúng kiểu</small></li>
+            <li><b>Excel sang Word</b><small>Đưa bảng tính vào tài liệu Word</small></li>
+            <li><b>Gộp tệp Excel</b><small>Mỗi tệp một sheet hoặc nối dòng theo tên cột</small></li>
+            <li><b>Tách tệp Excel</b><small>Theo sheet, theo giá trị cột hoặc theo số dòng</small></li>
+            <li><b>Làm sạch dữ liệu Excel</b><small>Xóa dòng trùng, ô trống, khoảng trắng thừa</small></li>
+            <li><b>Đổi định dạng bảng tính</b><small>XLSX, XLS, CSV, TSV, JSON qua lại</small></li>
+            <li><b>PowerPoint sang PDF</b><small>Xuất slide bằng PowerPoint trên máy</small></li>
+            <li><b>PDF sang PowerPoint</b><small>Mỗi trang một slide, chữ nằm trong ghi chú</small></li>
+            <li><b>Lấy ảnh trong tệp Office</b><small>Xuất ảnh gốc từ Word, Excel, PowerPoint</small></li>
           </ul>
+        </section>
+        <section class="group" data-group="pdf">
+          <h3>PDF <span>18</span></h3>
+          <ul>
+            <li><b>Ghép PDF</b><small>Nối nhiều tệp theo thứ tự tùy chọn</small></li>
+            <li><b>Tách PDF</b><small>Theo dải trang hoặc từng trang</small></li>
+            <li><b>Sắp xếp &amp; Xoay trang PDF</b><small>Xem thu nhỏ, kéo đổi thứ tự, xoay, xóa trang</small></li>
+            <li><b>Nhiều trang trên một tờ</b><small>In 2, 4, 6, 9 trang mỗi tờ A4 để tiết kiệm giấy</small></li>
+            <li><b>Cắt lề PDF</b><small>Tự bỏ lề trắng để đọc dễ hơn trên màn hình nhỏ</small></li>
+            <li><b>Chèn chữ ký, con dấu</b><small>Đặt ảnh chữ ký hoặc logo lên trang đã chọn</small></li>
+            <li><b>Đóng dấu PDF</b><small>Chữ chìm chéo trang, hỗ trợ tiếng Việt</small></li>
+            <li><b>Đánh số trang PDF</b><small>Vị trí, định dạng "1 / 10"</small></li>
+            <li><b>Che thông tin nhạy cảm</b><small>Xóa thật tên, số điện thoại, mã số khỏi tệp</small></li>
+            <li><b>Đọc chữ PDF scan (OCR)</b><small>Tạo PDF tìm kiếm được, Word hoặc TXT</small></li>
+            <li><b>Thông tin tài liệu PDF</b><small>Sửa hoặc xóa tiêu đề, tác giả, từ khóa</small></li>
+            <li><b>Ảnh sang PDF</b><small>Ghép ảnh thành một tài liệu</small></li>
+            <li><b>PDF sang ảnh</b><small>Xuất trang PNG theo DPI</small></li>
+            <li><b>Lấy ảnh trong PDF</b><small>Xuất ảnh gốc, bỏ qua icon nhỏ</small></li>
+            <li><b>Trích xuất văn bản PDF</b><small>Xuất nội dung ra TXT</small></li>
+            <li><b>Nén PDF</b><small>Nén lại ảnh nhúng, 4 mức chất lượng</small></li>
+            <li><b>Đặt mật khẩu PDF</b><small>Mã hóa chống xem trái phép</small></li>
+            <li><b>Gỡ mật khẩu PDF</b><small>Bỏ bảo vệ khi bạn có mật khẩu</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="image">
+          <h3>Hình ảnh <span>17</span></h3>
+          <ul>
+            <li><b>Chuyển đổi định dạng ảnh</b><small>PNG, JPG, WebP, BMP, TIFF, ICO</small></li>
+            <li><b>Nén ảnh</b><small>Giảm dung lượng với chất lượng tùy chỉnh</small></li>
+            <li><b>Nén ảnh theo dung lượng</b><small>Nhập số KB tối đa, ảnh tự vừa giới hạn nộp hồ sơ</small></li>
+            <li><b>Đổi kích thước &amp; Cắt ảnh</b><small>Theo pixel hoặc phần trăm, giữ tỷ lệ</small></li>
+            <li><b>Bộ lọc &amp; Watermark ảnh</b><small>Sáng, tương phản, xoay, đóng dấu tiếng Việt</small></li>
+            <li><b>Tách nền AI</b><small>Xóa phông nền ngoại tuyến bằng U2-Net</small></li>
+            <li><b>Ảnh thẻ</b><small>Khổ 3x4, 4x6, đổi phông nền, xếp sẵn để in</small></li>
+            <li><b>Khung ảnh chụp màn hình</b><small>Thêm nền, bo góc, đổ bóng cho ảnh đăng bài</small></li>
+            <li><b>Ghép ảnh dạng lưới</b><small>Xếp nhiều ảnh thành một lưới đều</small></li>
+            <li><b>Nối ảnh dài</b><small>Nối dọc hoặc ngang, hợp với ảnh chụp tin nhắn</small></li>
+            <li><b>Cắt ảnh thành ô</b><small>Tạo lưới 3x3 cho Instagram hoặc tùy chọn</small></li>
+            <li><b>Đọc chữ trong ảnh (OCR)</b><small>Chạy ngoại tuyến bằng OCR của Windows</small></li>
+            <li><b>Ảnh thành GIF động</b><small>Ghép ảnh thành ảnh động, chỉnh tốc độ</small></li>
+            <li><b>Bộ icon ứng dụng, favicon</b><small>Đủ cỡ cho web, iOS, Android từ một ảnh</small></li>
+            <li><b>Lấy màu &amp; Bảng màu</b><small>HEX, RGB, HSL và màu chủ đạo</small></li>
+            <li><b>Xem &amp; Xóa EXIF</b><small>Bảo vệ riêng tư: GPS, máy ảnh</small></li>
+            <li><b>Ảnh ↔ Base64</b><small>Data URL cho lập trình</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="media">
+          <h3>Video <span>15</span></h3>
+          <ul>
+            <li><b>Chuyển đổi &amp; Nén video</b><small>MP4, WebM, MKV, MOV, CRF, độ phân giải</small></li>
+            <li><b>Nén video theo dung lượng</b><small>Vừa giới hạn 8, 25, 100 MB của ứng dụng chat, email</small></li>
+            <li><b>Cắt video</b><small>Chọn mốc bắt đầu &amp; kết thúc</small></li>
+            <li><b>Ghép video</b><small>Nối clip khác cỡ, khác định dạng thành một</small></li>
+            <li><b>Đổi tốc độ video</b><small>Từ 0.25x đến 8x, giọng nói không bị méo</small></li>
+            <li><b>Xoay, lật video</b><small>Sửa video quay ngang, quay ngược</small></li>
+            <li><b>Đổi tỷ lệ khung hình</b><small>Video ngang thành dọc 9:16 với nền mờ</small></li>
+            <li><b>Đóng dấu video</b><small>Chữ tiếng Việt hoặc logo, chỉnh độ đậm</small></li>
+            <li><b>Gắn phụ đề</b><small>In lên hình hoặc kèm phụ đề bật tắt được</small></li>
+            <li><b>Thêm nhạc nền</b><small>Trộn với tiếng gốc hoặc thay hoàn toàn</small></li>
+            <li><b>Ảnh thành video</b><small>Trình chiếu ảnh có chuyển cảnh và nhạc</small></li>
+            <li><b>Tách âm thanh từ video</b><small>MP3, WAV, AAC, FLAC</small></li>
+            <li><b>Video sang GIF</b><small>GIF chất lượng cao 2-pass</small></li>
+            <li><b>Chụp khung hình</b><small>Ảnh tại thời điểm bất kỳ</small></li>
+            <li><b>Bảng ảnh thu nhỏ</b><small>Tổng quan video bằng lưới khung hình</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="audio">
+          <h3>Âm thanh, giọng nói <span>10</span></h3>
+          <ul>
+            <li><b>Giọng nói thành văn bản</b><small>Phụ đề SRT/VTT, Whisper, Google</small></li>
+            <li><b>Văn bản thành giọng nói</b><small>Giọng đọc tự nhiên đa ngôn ngữ</small></li>
+            <li><b>Nhân bản giọng nói</b><small>Neural cục bộ &amp; ElevenLabs</small></li>
+            <li><b>Chuyển đổi âm thanh</b><small>MP3, WAV, FLAC, OGG, AAC, OPUS</small></li>
+            <li><b>Cắt âm thanh</b><small>Fade-in / fade-out mượt mà</small></li>
+            <li><b>Ghép âm thanh</b><small>Nối nhiều tệp, chồng mờ giữa các đoạn</small></li>
+            <li><b>Tách theo khoảng lặng</b><small>Cắt bản ghi dài thành từng đoạn nói</small></li>
+            <li><b>Tốc độ và cao độ</b><small>Đổi tốc độ không đổi giọng, dịch nửa cung</small></li>
+            <li><b>Khử ồn &amp; Chuẩn hóa</b><small>Tăng âm lượng, EBU R128, lọc tạp âm</small></li>
+            <li><b>Khử ồn</b><small>Giảm tiếng quạt, tiếng ù trong bản ghi</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="file">
+          <h3>Quản lý tệp <span>8</span></h3>
+          <ul>
+            <li><b>Đổi tên hàng loạt</b><small>Đánh số, regex, xem trước, hoàn tác</small></li>
+            <li><b>Tìm tệp trùng lặp</b><small>So khớp SHA-256, chuyển vào Thùng rác</small></li>
+            <li><b>Phân tích dung lượng</b><small>Tìm tệp lớn chiếm chỗ</small></li>
+            <li><b>Tính mã băm</b><small>SHA-256, SHA-512, MD5, SHA-1</small></li>
+            <li><b>Kiểm tra checksum</b><small>So khớp mã băm tải về</small></li>
+            <li><b>So sánh văn bản</b><small>Khác biệt từng dòng</small></li>
+            <li><b>Nén ZIP</b><small>Gom tệp và thư mục vào một tệp ZIP</small></li>
+            <li><b>Giải nén ZIP</b><small>Chặn tệp ZIP ghi ra ngoài thư mục đích</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="dev">
+          <h3>Lập trình, văn bản <span>17</span></h3>
+          <ul>
+            <li><b>JSON Formatter</b><small>Định dạng, nén, kiểm tra lỗi</small></li>
+            <li><b>JSON ↔ YAML</b><small>Chuyển đổi hai chiều</small></li>
+            <li><b>JSON ↔ CSV</b><small>Bảng tính từ dữ liệu</small></li>
+            <li><b>SQL Formatter</b><small>Làm đẹp truy vấn</small></li>
+            <li><b>Markdown Preview</b><small>Xem trước an toàn</small></li>
+            <li><b>Làm sạch SVG</b><small>Bỏ siêu dữ liệu thừa, xem trước</small></li>
+            <li><b>Vẽ biểu đồ nhanh</b><small>Biểu đồ cột, đường từ CSV</small></li>
+            <li><b>Base64 và URL</b><small>Mã hóa, giải mã chuỗi</small></li>
+            <li><b>Giải mã JWT</b><small>Header &amp; payload cục bộ</small></li>
+            <li><b>Tạo UUID</b><small>UUID v4 hàng loạt</small></li>
+            <li><b>Tạo mật khẩu</b><small>Ngẫu nhiên an toàn, đo độ mạnh</small></li>
+            <li><b>Regex Tester</b><small>Kiểm tra mẫu &amp; nhóm</small></li>
+            <li><b>Xử lý văn bản</b><small>Bỏ dấu, đổi hoa thường, lọc dòng trùng, đếm từ</small></li>
+            <li><b>Tạo mã QR</b><small>Màu &amp; mức sửa lỗi</small></li>
+            <li><b>Đọc mã QR từ ảnh</b><small>Lấy nội dung từ ảnh chụp mã QR</small></li>
+            <li><b>Đổi mã màu, thời gian</b><small>HEX, RGB, HSL và Unix timestamp</small></li>
+            <li><b>Tương phản WCAG</b><small>Kiểm tra AA / AAA</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="studio">
+          <h3>Studio ảnh <span>1</span></h3>
+          <ul>
+            <li><b>Image Editor Studio</b><small>Chỉnh sửa đa lớp, AI xóa vật thể, HSL, cắt, watermark</small></li>
+          </ul>
+        </section>
+        <section class="group" data-group="automation">
+          <h3>Tự động hóa <span>2</span></h3>
+          <ul>
+            <li><b>Xử lý hàng loạt</b><small>Áp dụng một thao tác cho hàng trăm tệp, song song</small></li>
+            <li><b>Quy trình tự động</b><small>Ghép nhiều bước thành dây chuyền tái sử dụng</small></li>
+          </ul>
+        </section>
         </div>
-        <div class="split-visual reveal" style="--d: 120ms">
-          <div class="window small tilt">
-            <div class="window-bar"><span class="dots"><i></i><i></i><i></i></span><span class="window-title">Sắp xếp trang PDF</span><span></span></div>
-            <div class="window-body"><img src="./assets/screen-pdf.webp" alt="Sắp xếp trang PDF bằng ảnh thu nhỏ kéo thả" loading="lazy" width="1633" height="1029" /></div>
-            <div class="window-shine" aria-hidden="true"></div>
+        <button class="btn line more" id="tools-more" type="button" aria-expanded="false" aria-controls="tools" hidden>Xem đủ 106 công cụ</button>
+      </div>
+    </section>
+
+    <section class="band alt" id="cap-nhat">
+      <div class="wrap two">
+        <div>
+          <h2>Có bản mới, chỉ cần khởi động lại</h2>
+          <p class="sub">Từ phiên bản 2.0, app tự tải bản mới ở chế độ nền. Khi tải xong, một nút hiện ở góc trên bên phải. Bấm vào, app đóng, cập nhật rồi mở lại.</p>
+          <p class="sub">Tác vụ đang chạy sẽ được hỏi trước khi khởi động lại. Bạn có thể tắt tự động tải trong Cài đặt.</p>
+          <p class="note">Đang dùng 1.5.1 trở về trước? Cần tải và cài bản 2.0 một lần từ trang này. Bản không cần cài đặt chỉ báo có bản mới và mở trang tải.</p>
+        </div>
+        <div class="upd" id="upd">
+          <div class="upd-bar">
+            <span>HPX labs</span>
+            <button class="upd-btn" id="upd-btn" type="button" disabled><svg><use href="#i-refresh" /></svg><span id="upd-label">Đang kiểm tra</span></button>
           </div>
-          <div class="float-card fc-1"><span class="pulse-dot"></span> pdf:organize · 12 ms</div>
-          <div class="float-card fc-2">✓ demo_org (1).pdf — không ghi đè</div>
+          <div class="upd-body">
+            <div class="upd-line"><i id="upd-fill"></i></div>
+            <p id="upd-text" aria-live="off">Đang hỏi GitHub xem có bản mới không</p>
+          </div>
+          <p class="upd-cap">Mô phỏng nút cập nhật trong app</p>
         </div>
       </div>
     </section>
 
-    <!-- ============ DOWNLOAD ============ -->
-    <section class="section" id="download-options">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Tải xuống</span>
-          <h2>Chọn bản phù hợp với bạn</h2>
-          <p class="muted">Cả hai bản đều đóng gói sẵn giao diện, bộ xử lý Python AI và FFmpeg — không cần cài thêm gì.</p>
-        </div>
-        <div class="download-grid">
-          <div class="d-card featured spotlight reveal">
-            <div class="d-head">
-              <span class="pill pill-accent">Khuyên dùng</span>
-              <span class="mono muted" id="installer-filename">HPX-labs-setup.exe</span>
-            </div>
-            <h3>Bộ cài đặt Windows</h3>
-            <p class="muted">Cài đặt chuẩn NSIS, tạo shortcut Desktop &amp; Start Menu, gỡ cài đặt sạch sẽ.</p>
-            <ul class="check-list">
-              <li>Tùy chọn thư mục cài đặt</li>
-              <li>Đầy đủ AI Worker &amp; FFmpeg</li>
-              <li>Kiểm tra toàn vẹn SHA-256</li>
-            </ul>
-            <a id="card-installer-link" href="#" class="btn btn-primary btn-full btn-shine" rel="noopener noreferrer">
-              Tải bộ cài đặt <span class="btn-meta" id="installer-size"></span>
-            </a>
-          </div>
-          <div class="d-card spotlight reveal" style="--d: 100ms">
-            <div class="d-head">
-              <span class="pill">Không cần cài đặt</span>
-              <span class="mono muted" id="portable-filename">HPX-labs-portable.zip</span>
-            </div>
-            <h3>Bản di động (Portable)</h3>
-            <p class="muted">Giải nén và chạy từ USB hay bất kỳ thư mục nào, không cần cài đặt.</p>
-            <ul class="check-list">
-              <li>Đầy đủ AI Worker &amp; FFmpeg</li>
-              <li>Phù hợp máy công ty, máy dùng chung</li>
-              <li>Windows 10 &amp; 11 (64-bit)</li>
-            </ul>
-            <a id="card-portable-link" href="#" class="btn btn-secondary btn-full" rel="noopener noreferrer">
-              Tải bản Portable <span class="btn-meta" id="portable-size"></span>
-            </a>
-          </div>
-        </div>
-
-        <div class="verify reveal">
-          <div>
-            <strong>Kiểm tra tệp tải về</strong>
-            <p class="muted">So sánh kết quả với <a id="btn-sha256" href="#" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a> của bản phát hành.</p>
-          </div>
-          <div class="code-line">
-            <code id="hash-cmd">Get-FileHash .\HPX-labs*.exe -Algorithm SHA256</code>
-            <button class="copy-btn" type="button" data-copy="#hash-cmd" aria-label="Sao chép lệnh">Sao chép</button>
-          </div>
-        </div>
-
-        <div class="reqs reveal">
-          <div><span class="muted">Hệ điều hành</span><strong>Windows 10 / 11 x64</strong></div>
-          <div><span class="muted">Tài khoản</span><strong>Không cần đăng ký</strong></div>
-          <div><span class="muted">Giá</span><strong>Miễn phí · MIT</strong></div>
-          <div><span class="muted">Mạng</span><strong>Chỉ cần cho vài công cụ AI</strong></div>
+    <section class="band" id="rieng-tu">
+      <div class="wrap">
+        <h2>Tệp nào ở lại máy, tệp nào đi qua mạng</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Việc bạn làm</th><th>Xử lý ở đâu</th></tr></thead>
+            <tbody>
+              <tr><td>Word, Excel, PDF, ảnh, video, nén, quản lý tệp, OCR</td><td><span class="tag ok">Trên máy</span></td></tr>
+              <tr><td>Giọng nói thành văn bản bằng Whisper Offline</td><td><span class="tag ok">Trên máy</span> Tải mô hình ở lần đầu</td></tr>
+              <tr><td>Tách nền ảnh bằng AI</td><td><span class="tag ok">Trên máy</span> Tải mô hình ở lần đầu</td></tr>
+              <tr><td>Giọng nói thành văn bản bằng Google hoặc Whisper Cloud</td><td><span class="tag net">Qua mạng</span> Âm thanh được gửi tới dịch vụ bạn chọn</td></tr>
+              <tr><td>Văn bản thành giọng nói, nhân bản giọng</td><td><span class="tag net">Qua mạng</span> Văn bản được gửi tới Google, Microsoft Edge hoặc ElevenLabs</td></tr>
+              <tr><td>Kiểm tra bản mới</td><td><span class="tag net">Qua mạng</span> Hỏi GitHub, không gửi tệp của bạn</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- ============ SECURITY ============ -->
-    <section class="section" id="security">
-      <div class="container">
-        <div class="security-box spotlight reveal">
-          <div class="security-head">
-            <div class="shield" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <div>
-              <span class="eyebrow">Bảo mật &amp; quyền riêng tư</span>
-              <h2>Xử lý trên máy bạn. Dùng mạng khi nào, nói rõ khi đó.</h2>
-              <p class="muted">Kiến trúc Local-First minh bạch — mọi dòng mã đều công khai trên GitHub.</p>
-            </div>
-          </div>
-          <div class="security-grid">
-            <div><strong>Cục bộ mặc định</strong><p class="muted">Ảnh, PDF, video và tệp tin được xử lý trên máy. Chỉ các dịch vụ giọng nói trực tuyến mới gửi dữ liệu đi.</p></div>
-            <div><strong>API key được mã hóa</strong><p class="muted">Khóa dịch vụ cloud tùy chọn được mã hóa bằng Windows DPAPI qua <code>safeStorage</code>.</p></div>
-            <div><strong>Sandbox &amp; CSP nghiêm ngặt</strong><p class="muted">Electron sandbox, context isolation, chống XSS, command injection và Zip-Slip.</p></div>
-            <div><strong>Xóa an toàn</strong><p class="muted">Ứng dụng không tự xóa tệp — chỉ chuyển vào Thùng rác khi bạn chọn.</p></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ INSTALL GUIDE ============ -->
-    <section class="section" id="install-guide">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Cài đặt</span>
-          <h2>Sẵn sàng trong ba bước</h2>
+    <section class="band alt" id="tai-ve">
+      <div class="wrap">
+        <h2>Tải HPX labs</h2>
+        <p class="sub" id="repo-config-note">Miễn phí, mã nguồn mở. Tệp tải về nằm trên GitHub Releases.</p>
+        <div class="dl">
+          <article class="dl-main">
+            <h3>Bản cài đặt</h3>
+            <p>Có lối tắt trên màn hình và tự cập nhật. Phù hợp với hầu hết mọi người.</p>
+            <a class="btn split" id="card-installer-link" href="https://github.com/hphuc193/hpx-labs/releases/latest"><svg><use href="#i-down" /></svg><span>Tải bản cài đặt</span><em id="installer-size">.exe</em></a>
+            <code id="installer-filename">HPX-labs-win-x64-setup.exe</code>
+          </article>
+          <article>
+            <h3>Bản không cần cài đặt</h3>
+            <p>Giải nén rồi chạy, để được trên USB. Không tự cập nhật.</p>
+            <a class="btn line split" id="card-portable-link" href="https://github.com/hphuc193/hpx-labs/releases/latest"><svg><use href="#i-down" /></svg><span>Tải tệp ZIP</span><em id="portable-size">.zip</em></a>
+            <code id="portable-filename">HPX-labs-win-x64-portable.zip</code>
+          </article>
         </div>
         <ol class="steps">
-          <li class="step spotlight reveal">
-            <span class="step-num">01</span>
-            <h4>Tải tệp cài đặt</h4>
-            <p class="muted">Chọn bộ cài <code>.exe</code> hoặc bản Portable <code>.zip</code> ở trên.</p>
-          </li>
-          <li class="step spotlight reveal" style="--d: 100ms">
-            <span class="step-num">02</span>
-            <h4>Qua cảnh báo SmartScreen</h4>
-            <p class="muted">Dự án mã nguồn mở chưa có chứng thư ký số trả phí. Nếu thấy <em>“Windows protected your PC”</em>, chọn <strong>More info</strong> → <strong>Run anyway</strong>.</p>
-          </li>
-          <li class="step spotlight reveal" style="--d: 200ms">
-            <span class="step-num">03</span>
-            <h4>Mở và sử dụng</h4>
-            <p class="muted">Mở HPX labs từ Start Menu. Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> để tìm nhanh mọi công cụ.</p>
-          </li>
+          <li><b>Mở tệp vừa tải.</b> Windows có thể hiện "Windows protected your PC" vì app chưa mua chứng chỉ ký số.</li>
+          <li><b>Bấm More info, rồi Run anyway.</b> Muốn chắc chắn, hãy đối chiếu mã SHA-256 ở dưới trước.</li>
+          <li><b>Chọn thư mục cài đặt.</b> Python và FFmpeg đã đi kèm, không cần cài thêm gì.</li>
         </ol>
-      </div>
-    </section>
-
-    <!-- ============ FAQ ============ -->
-    <section class="section" id="faq">
-      <div class="container narrow">
-        <div class="section-head reveal">
-          <span class="eyebrow">Hỏi đáp</span>
-          <h2>Câu hỏi thường gặp</h2>
-        </div>
-        <div class="faq">
-          <details class="reveal"><summary>HPX labs có thật sự miễn phí không?</summary><p>Có. Ứng dụng phát hành theo giấy phép MIT, không quảng cáo, không gói trả phí, không giới hạn số lần dùng.</p></details>
-          <details class="reveal"><summary>Tôi có cần kết nối Internet không?</summary><p>Phần lớn là không. Công cụ ảnh, PDF, video và tệp tin chạy ngoại tuyến. Riêng tách nền AI và Whisper offline cần tải mô hình về trong lần dùng đầu tiên.</p><p>Một số công cụ giọng nói có gửi dữ liệu: chuyển giọng nói thành văn bản mặc định dùng Google Speech, đọc văn bản mặc định dùng giọng Google, và nhân bản giọng nói gửi văn bản cần đọc tới Microsoft. Whisper Cloud và ElevenLabs chỉ hoạt động khi bạn chọn và nhập API key. Muốn xử lý trên máy, hãy chọn Whisper offline và giọng Windows SAPI5.</p></details>
-          <details class="reveal"><summary>Ứng dụng có ghi đè tệp gốc của tôi không?</summary><p>Không bao giờ. Kết quả luôn được ghi ra tệp mới; nếu trùng tên, ứng dụng tự đổi tên, hỏi bạn hoặc ghi đè tệp kết quả cũ theo cài đặt.</p></details>
-          <details class="reveal"><summary>Vì sao Windows hiện cảnh báo SmartScreen?</summary><p>Do bản phát hành chưa được ký bằng chứng thư số thương mại. Bạn có thể đối chiếu SHA-256 với tệp <code>SHA256SUMS.txt</code> và xem toàn bộ mã nguồn trên GitHub.</p></details>
-          <details class="reveal"><summary>Có hỗ trợ macOS hoặc Linux không?</summary><p>Hiện tại bản chính thức dành cho Windows 10/11 64-bit. macOS và Linux nằm trong lộ trình phát triển.</p></details>
+        <div class="sha">
+          <p>Kiểm tra tệp bằng PowerShell, so với <a id="btn-sha256" href="https://github.com/hphuc193/hpx-labs/releases/latest">SHA256SUMS.txt</a></p>
+          <div class="cmd"><code id="sha-cmd">Get-FileHash .\HPX-labs-*-setup.exe -Algorithm SHA256</code><button class="sq" type="button" data-copy="#sha-cmd" aria-label="Sao chép lệnh"><svg><use href="#i-copy" /></svg></button></div>
         </div>
       </div>
     </section>
 
-    <!-- ============ CTA ============ -->
-    <section class="cta">
-      <div class="container cta-inner reveal">
-        <h2>Bắt đầu xử lý tệp nhanh hơn ngay hôm nay.</h2>
-        <p class="muted">Miễn phí, mã nguồn mở, không cần tài khoản.</p>
-        <div class="hero-actions">
-          <a id="cta-download" href="#download-options" class="btn btn-lg btn-primary btn-shine magnetic">Tải HPX labs</a>
-          <a id="btn-github-repo" href="#" class="btn btn-lg btn-ghost" target="_blank" rel="noopener noreferrer">Xem trên GitHub</a>
+    <section class="band" id="hoi-dap">
+      <div class="wrap faq">
+        <h2>Hỏi đáp</h2>
+        <div>
+          <details open><summary>Có cần cài Microsoft Office không?</summary><p>Không. App tự đọc và ghi Word, Excel, PowerPoint. Nếu máy có Office, bản PDF sẽ giống hệt khi bạn in từ Word hoặc Excel. Riêng PowerPoint sang PDF thì cần PowerPoint.</p></details>
+          <details><summary>PDF sang Word có giữ nguyên bố cục không?</summary><p>App dựng lại đoạn văn, bảng và ảnh thành nội dung sửa được. Trang có bố cục phức tạp có thể lệch đôi chỗ, vì vậy hãy xem trước rồi mới lưu. Với bản scan, dùng công cụ Đọc chữ PDF scan trước.</p></details>
+          <details><summary>Đọc chữ trong ảnh có hỗ trợ tiếng Việt không?</summary><p>Có, nếu Windows của bạn đã cài gói OCR tiếng Việt trong Cài đặt, Thời gian và ngôn ngữ. Chưa có thì app dùng ngôn ngữ sẵn có trên máy và báo cho bạn biết.</p></details>
+          <details><summary>Có giới hạn dung lượng hay số tệp không?</summary><p>App không đặt giới hạn. Tệp lớn phụ thuộc vào bộ nhớ và ổ đĩa của máy bạn. Mục Xử lý hàng loạt chạy nhiều tệp song song.</p></details>
+          <details><summary>Có bản cho macOS hoặc Linux không?</summary><p>Chưa. App hiện chỉ chạy trên Windows 10 và 11, 64-bit.</p></details>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <span class="brand-logo-box">
-          <img src="./assets/logo-white.png" alt="" class="logo-dark" width="16" height="16" />
-          <img src="./assets/logo-black.png" alt="" class="logo-light" width="16" height="16" />
-        </span>
-        <span>© 2026 HPX labs · Giấy phép MIT</span>
-      </div>
-      <nav class="footer-links" aria-label="Liên kết chân trang">
-        <a id="footer-releases" href="#" target="_blank" rel="noopener noreferrer">Bản phát hành</a>
-        <a id="footer-issues" href="#" target="_blank" rel="noopener noreferrer">Báo lỗi</a>
-        <a id="footer-changelog" href="#" target="_blank" rel="noopener noreferrer">Nhật ký thay đổi</a>
+  <footer>
+    <div class="wrap foot">
+      <p>HPX labs, phát hành theo giấy phép MIT.</p>
+      <nav aria-label="Liên kết cuối trang">
+        <a id="btn-github-repo" href="https://github.com/hphuc193/hpx-labs">Mã nguồn</a>
+        <a id="footer-releases" href="https://github.com/hphuc193/hpx-labs/releases">Các phiên bản</a>
+        <a id="footer-changelog" href="https://github.com/hphuc193/hpx-labs/blob/main/CHANGELOG.md">Nhật ký thay đổi</a>
+        <a id="footer-issues" href="https://github.com/hphuc193/hpx-labs/issues">Báo lỗi</a>
       </nav>
-      <span id="repo-config-note" class="mono muted">GitHub Releases</span>
     </div>
   </footer>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status"></div>
   <script src="./app.js" defer></script>
 </body>
 </html>

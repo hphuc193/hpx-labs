@@ -13,6 +13,10 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { WorkerPool } = require('./workerPool.cjs');
+const { setupUpdater } = require('./updater.cjs');
+
+// app.getVersion() returns Electron's own version when running from source
+const APP_VERSION = require('../../../package.json').version;
 
 let mainWindow = null;
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
@@ -33,7 +37,7 @@ if (!gotLock) {
 function extractFileArgs(argv) {
   const args = app.isPackaged ? argv.slice(1) : argv.slice(2);
   return args.filter((a) => {
-    if (!a || a.startsWith('-')) return false;
+    if (!a || a.startsWith('-') || path.resolve(a) === __filename) return false;
     try {
       return path.isAbsolute(a) && fs.statSync(a).isFile();
     } catch (e) {
@@ -96,7 +100,8 @@ const defaultSettings = {
   maxParallelTasks: Math.max(1, Math.min(4, Math.floor((os.cpus()?.length || 4) / 2))),
   overwriteAction: 'rename',
   autoOpenFolder: true,
-  notifyOnComplete: true
+  notifyOnComplete: true,
+  autoUpdate: true
 };
 let appSettings = { ...defaultSettings, ...loadJson(settingsPath, {}) };
 
@@ -149,7 +154,7 @@ function createWindow() {
     minHeight: 680,
     frame: true,
     show: false,
-    backgroundColor: appSettings.theme === 'light' ? '#ffffff' : '#000000',
+    backgroundColor: appSettings.theme === 'light' ? '#ffffff' : '#0d0e0f',
     icon: iconPath,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.cjs'),
@@ -246,6 +251,17 @@ if (gotLock) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     createWindow();
+    setupUpdater({
+      version: APP_VERSION,
+      send,
+      getSettings: () => appSettings,
+      log: (line) => {
+        try {
+          fs.appendFileSync(logFile, `${line}\n`);
+        } catch (e) {}
+      },
+      confirmRestart
+    });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -264,6 +280,24 @@ app.on('before-quit', () => {
   saveJson(historyPath, taskHistory.slice(0, HISTORY_LIMIT));
   workerPool.dispose();
 });
+
+/** Restarting for an update stops running work: ask first. */
+async function confirmRestart() {
+  const busy = activeSnapshot().filter((t) => !t.silent).length;
+  if (!busy || !mainWindow) return true;
+  const vi = appSettings.language !== 'en';
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    title: vi ? 'Đang có tác vụ chạy' : 'Tasks are running',
+    message: vi ? `${busy} tác vụ đang chạy sẽ bị dừng nếu khởi động lại bây giờ.` : `Restarting now stops ${busy} running task(s).`,
+    detail: vi ? 'Bản cập nhật vẫn được giữ lại, bạn có thể khởi động lại sau.' : 'The update stays ready, you can restart later.',
+    buttons: vi ? ['Để sau', 'Dừng và cập nhật'] : ['Later', 'Stop and update'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  });
+  return response === 1;
+}
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -313,7 +347,7 @@ function activeSnapshot() {
 
 function updateTaskbarProgress() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const list = activeSnapshot();
+  const list = activeSnapshot().filter((t) => !t.silent);
   if (list.length === 0) {
     mainWindow.setProgressBar(-1);
     return;
@@ -393,8 +427,8 @@ function uniquePath(p) {
   return path.join(dir, `${base}_${Date.now()}${ext}`);
 }
 
-const INPUT_KEYS = ['input_path', 'source_path', 'reference_path', 'zip_path'];
-const INPUT_ARRAY_KEYS = ['file_list', 'image_paths', 'items'];
+const INPUT_KEYS = ['input_path', 'source_path', 'reference_path', 'zip_path', 'image_path', 'audio_path', 'subtitle_path', 'template_path', 'data_path'];
+const INPUT_ARRAY_KEYS = ['file_list', 'image_paths', 'items', 'input_paths'];
 
 /**
  * Bảo vệ tệp người dùng: không bao giờ ghi đè tệp nguồn; áp dụng chính sách
@@ -452,7 +486,7 @@ function maybeNotify(record) {
   if ((record.durationMs || 0) < 8000 || record.status === 'cancelled') return;
   const ok = record.status === 'succeeded';
   const n = new Notification({
-    title: ok ? 'HPX labs — Hoàn tất' : 'HPX labs — Tác vụ lỗi',
+    title: ok ? 'HPX labs: Hoàn tất' : 'HPX labs: Tác vụ lỗi',
     body: `${record.label || record.action}${ok ? '' : `: ${String(record.error || '').slice(0, 120)}`}`,
     silent: false
   });
@@ -493,7 +527,7 @@ ipcMain.handle('task:execute', async (event, payload) => {
   }
 
   // Lightweight/system calls are not recorded in history
-  const silent = action === 'system:diagnostics' || action === 'pdf:thumbnails' || action.endsWith(':info') || payload.silent === true;
+  const silent = action === 'system:diagnostics' || action === 'pdf:thumbnails' || action.endsWith(':info') || action.startsWith('preview:') || payload.silent === true;
 
   activeTasks.set(taskId, {
     id: taskId,
@@ -520,6 +554,19 @@ ipcMain.handle('task:execute', async (event, payload) => {
   if (outputs.length) record.outputFiles = outputs;
   if (res.data && typeof res.data === 'object') {
     const d = res.data;
+    // Older worker actions do not report sizes: measure them here so every result shows them
+    if (res.success && !silent && typeof d.output_path === 'string') {
+      const size = (p) => {
+        try {
+          const st = fs.statSync(p);
+          return st.isFile() ? st.size : undefined;
+        } catch (e) {
+          return undefined;
+        }
+      };
+      if (typeof d.output_size !== 'number') d.output_size = size(d.output_path);
+      if (typeof d.input_size !== 'number' && typeof guarded.params.input_path === 'string') d.input_size = size(guarded.params.input_path);
+    }
     if (typeof d.input_size === 'number') record.inputSize = d.input_size;
     if (typeof d.output_size === 'number') record.outputSize = d.output_size;
   }
@@ -563,7 +610,7 @@ ipcMain.handle('task:delete_history', (event, id) => {
 ipcMain.handle('settings:get', () => appSettings);
 ipcMain.handle('settings:save', (event, newSettings) => {
   if (!newSettings || typeof newSettings !== 'object') return appSettings;
-  const allowed = ['theme', 'language', 'defaultOutputDir', 'maxParallelTasks', 'overwriteAction', 'autoOpenFolder', 'notifyOnComplete', 'favorites', 'recentTools', 'zoomToCursor', 'snapToGrid'];
+  const allowed = ['theme', 'language', 'defaultOutputDir', 'maxParallelTasks', 'overwriteAction', 'autoOpenFolder', 'notifyOnComplete', 'autoUpdate', 'favorites', 'recentTools', 'zoomToCursor', 'snapToGrid'];
   const clean = {};
   for (const k of allowed) if (k in newSettings) clean[k] = newSettings[k];
   if ('maxParallelTasks' in clean) clean.maxParallelTasks = Math.max(1, Math.min(8, Number(clean.maxParallelTasks) || 1));
@@ -625,7 +672,7 @@ ipcMain.handle('file:stat', (event, paths) => {
   });
 });
 
-// Move files to the OS Recycle Bin (recoverable) — never hard-deletes
+// Move files to the OS Recycle Bin (recoverable), never hard-deletes
 ipcMain.handle('file:trash', async (event, paths) => {
   if (!Array.isArray(paths)) return { trashed: [], failed: [] };
   const trashed = [];
@@ -656,7 +703,7 @@ ipcMain.handle('app:get_paths', () => ({
 }));
 
 ipcMain.handle('app:get_info', () => ({
-  version: app.getVersion(),
+  version: APP_VERSION,
   electron: process.versions.electron,
   chrome: process.versions.chrome,
   node: process.versions.node,

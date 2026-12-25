@@ -4,9 +4,11 @@
 
 ## 1. Phạm vi xử lý Cục bộ vs. Cloud API tùy chọn
 - Ứng dụng **không yêu cầu** tài khoản, không chứa mã theo dõi hành vi (telemetry) hay quảng cáo.
-- Toàn bộ các tác vụ xử lý hình ảnh, AI Inpainting, tách nền (`rembg`), PDF, chuyển đổi video/âm thanh, tính mã băm và công cụ lập trình viên chạy **100% cục bộ** trên máy người dùng.
-- Các dịch vụ đám mây (Google Speech Pro, Groq/OpenAI Whisper Cloud API, ElevenLabs Voice Clone, Microsoft Edge TTS) **hoàn toàn là tùy chọn** và chỉ được gọi khi người dùng chủ động chọn engine đó.
+- Toàn bộ các tác vụ Word, Excel, PowerPoint, OCR, xử lý hình ảnh, AI Inpainting, tách nền (`rembg`), PDF, chuyển đổi video/âm thanh, tính mã băm và công cụ lập trình viên chạy **100% cục bộ** trên máy người dùng.
+- Các dịch vụ đám mây (Google Speech, giọng Google, Groq/OpenAI Whisper, ElevenLabs, Microsoft Edge TTS) chỉ được gọi khi bạn dùng công cụ giọng nói. **Google Speech và giọng Google là lựa chọn mặc định** của hai công cụ đó, còn nhân bản giọng nói tích hợp gửi văn bản tới Microsoft Edge TTS. Muốn giữ mọi thứ trên máy, chọn Whisper offline và giọng Windows.
 - Khi người dùng nhập API Key cá nhân (Groq, OpenAI, ElevenLabs), khóa được mã hóa cục bộ bằng **Windows DPAPI thông qua Electron `safeStorage`**, không lưu dưới dạng văn bản thuần vào `localStorage` hay tệp lịch sử tác vụ (`history.json` tự động che dấu `***REDACTED***` cho mọi trường `api_key`, `password`, `token`, `secret`).
+
+- **Cập nhật:** bản cài đặt hỏi GitHub Releases khi mở và mỗi 4 giờ, tải bản mới qua HTTPS và đối chiếu mã SHA-512 trong `latest.yml` trước khi cài. Ứng dụng chưa có chữ ký số nên không kiểm tra được chữ ký nhà phát hành. Có thể tắt trong Cài đặt.
 
 ## 2. Cách ly tiến trình & Chống XSS / Command Injection
 - **Electron Sandbox & Context Isolation:** Bật `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, chặn điều hướng trái phép (`will-navigate`) và chỉ cho phép mở liên kết `https://` ngoài trình duyệt hệ thống (`setWindowOpenHandler`).

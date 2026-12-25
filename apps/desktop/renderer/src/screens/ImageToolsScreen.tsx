@@ -1,610 +1,190 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Image as ImageIcon,
-  Sliders,
-  Crop,
-  Layers,
-  Sparkles,
-  Pipette,
-  ShieldCheck,
-  FileCode,
-  ArrowRight,
-  Eye,
-  Info,
-  Trash2
-} from 'lucide-react';
-import { Tabs, TabItem } from '../components/ui/Tabs';
-import { Button } from '../components/ui/Button';
+import React, { useEffect, useState } from 'react';
+import { Check, Copy, Image as ImageIcon } from 'lucide-react';
 import { FileDropZone } from '../components/FileDropZone';
-import { OutputConfig, OutputSettings } from '../components/OutputConfig';
-import { ResultCard } from '../components/ResultCard';
 import { InteractiveEyedropper } from '../components/InteractiveEyedropper';
-import { useNavIntent } from '../contexts/AppStateContext';
+import { ResultCard } from '../components/ResultCard';
+import { ToolCtx, ToolScreen } from '../components/ToolScreen';
+import { Button } from '../components/ui/Button';
 import { useI18n } from '../contexts/I18nContext';
-import { useSettings } from '../contexts/SettingsContext';
+import { api } from '../lib/api';
+import { extname, formatBytes } from '../lib/format';
+import { EXT } from '../lib/toolSpecs';
 
-export const ImageToolsScreen: React.FC = () => {
-  const { t } = useI18n();
-  const { settings: globalSettings } = useSettings();
+const FILTER = [{ name: 'Images', extensions: EXT.img }];
+const firstImage = (files: string[]) => files.find((f) => EXT.img.includes(extname(f))) || '';
 
-  const [activeTab, setActiveTab] = useState<string>('convert');
-  const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
-
-  useNavIntent('image', (intent) => {
-    if (intent.tab) setActiveTab(intent.tab as any);
-    if (intent.files?.length) setSelectedFiles(intent.files);
-  });
-  const selectedFile = selectedFiles[0] || '';
-
-  // Output config state
-  const [outputSettings, setOutputSettings] = useState<OutputSettings>({
-    mode: 'source',
-    customDir: '',
-    suffix: '_processed',
-    prefix: '',
-    autoOpen: true
-  });
-
-  // Processing & result states
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [result, setResult] = useState<any>(null);
-  const [error, setError] = useState<string>('');
-
-  // Tool Specific Options
-  const [targetFormat, setTargetFormat] = useState<string>('WEBP');
-  const [quality, setQuality] = useState<number>(85);
-
-  // Resize & Edit states
-  const [resizeWidth, setResizeWidth] = useState<number>(800);
-  const [resizeHeight, setResizeHeight] = useState<number>(600);
-  const [preserveAspect, setPreserveAspect] = useState<boolean>(true);
-  const [rotateAngle, setRotateAngle] = useState<number>(0);
-  const [flipH, setFlipH] = useState<boolean>(false);
-  const [flipV, setFlipV] = useState<boolean>(false);
-  const [watermarkText, setWatermarkText] = useState<string>('');
-
-  // Rembg states
-  const [rembgBgColor, setRembgBgColor] = useState<string>('#FFFFFF');
-  const [useCustomBg, setUseCustomBg] = useState<boolean>(false);
-
-  // Dominant palette for Eyedropper
-  const [dominantPalette, setDominantPalette] = useState<{ hex: string; rgb: number[] }[]>([]);
-
-  // EXIF state
-  const [exifData, setExifData] = useState<any>(null);
-  const [loadingExif, setLoadingExif] = useState<boolean>(false);
-
-  // Base64 states
-  const [base64Output, setBase64Output] = useState<string>('');
-  const [base64Input, setBase64Input] = useState<string>('');
-
-  const tabs: TabItem[] = [
-    { id: 'convert', label: t('image.tab_convert') },
-    { id: 'compress', label: t('image.tab_compress') },
-    { id: 'resize', label: t('image.tab_resize') },
-    { id: 'edit', label: t('image.tab_edit') },
-    { id: 'rembg', label: t('image.tab_rembg'), badge: 'AI' },
-    { id: 'eyedropper', label: t('image.tab_eyedropper') },
-    { id: 'exif', label: t('image.tab_exif') },
-    { id: 'base64', label: t('image.tab_base64') }
-  ];
-
-  // Auto load image palette / info on selection
+const Eyedropper: React.FC<ToolCtx> = ({ files, setFiles }) => {
+  const file = firstImage(files);
+  const [palette, setPalette] = useState<{ hex: string; rgb: number[] }[]>([]);
   useEffect(() => {
-    if (selectedFile) {
-      setResult(null);
-      setError('');
-      // Query image info / palette
-      (async () => {
-        try {
-          const palRes = await (window as any).api.executeTask({
-            action: 'image:palette',
-            params: { input_path: selectedFile, num_colors: 6 }
-          });
-          if (palRes.success && Array.isArray(palRes.data)) {
-            setDominantPalette(palRes.data);
-          }
-        } catch (e) {}
-      })();
-    }
-  }, [selectedFile]);
+    setPalette([]);
+    if (!file) return;
+    let alive = true;
+    api?.executeTask({ action: 'image:palette', params: { input_path: file, num_colors: 8 }, silent: true }).then((r) => alive && r.success && Array.isArray(r.data) && setPalette(r.data));
+    return () => {
+      alive = false;
+    };
+  }, [file]);
+  return (
+    <div className="space-y-4">
+      <FileDropZone files={file ? [file] : []} onFilesChange={setFiles} filters={FILTER} subtitle="PNG, JPG, WEBP, BMP, TIFF" />
+      {file && <InteractiveEyedropper imagePath={file} dominantPalette={palette} />}
+    </div>
+  );
+};
 
-  // Load EXIF if EXIF tab selected
+/** Location and device details found in a photo, before stripping them. */
+const ExifTable: React.FC<{ file: string }> = ({ file }) => {
+  const { language } = useI18n();
+  const vi = language === 'vi';
+  const [data, setData] = useState<any>(null);
   useEffect(() => {
-    if (activeTab === 'exif' && selectedFile) {
-      setLoadingExif(true);
-      (async () => {
-        try {
-          const res = await (window as any).api.executeTask({
-            action: 'image:get_exif',
-            params: { input_path: selectedFile }
-          });
-          if (res.success) {
-            setExifData(res.data);
-          }
-        } catch (e) {
-        } finally {
-          setLoadingExif(false);
-        }
-      })();
-    }
-  }, [activeTab, selectedFile]);
+    setData(null);
+    let alive = true;
+    api?.executeTask({ action: 'image:get_exif', params: { input_path: file }, silent: true }).then((r) => alive && setData(r.success ? r.data : { error: r.error }));
+    return () => {
+      alive = false;
+    };
+  }, [file]);
+  if (!data) return <div className="h-24 rounded-xl skeleton" />;
+  const rows = [...Object.entries(data.gps || {}).map(([k, v]) => [`GPS ${k}`, v]), ...Object.entries(data.exif || {})] as [string, any][];
+  const hasGps = Object.keys(data.gps || {}).length > 0;
+  return (
+    <section className="panel overflow-hidden">
+      <p className={`px-4 py-3 text-xs ${hasGps ? 'text-[var(--warning)]' : 'text-secondary'}`}>
+        {data.error ||
+          (hasGps
+            ? vi ? 'Ảnh này có lưu tọa độ nơi chụp.' : 'This photo stores the place it was taken.'
+            : rows.length
+            ? vi ? `Tìm thấy ${rows.length} thông tin ẩn.` : `${rows.length} hidden details found.`
+            : vi ? 'Ảnh không chứa thông tin ẩn.' : 'No hidden details in this image.')}
+      </p>
+      {rows.length > 0 && (
+        <div className="max-h-52 overflow-y-auto border-t border-default divide-y divide-subtle text-[11px] selectable">
+          {rows.map(([k, v]) => (
+            <div key={k} className="px-4 py-1.5 flex justify-between gap-4">
+              <span className="text-muted shrink-0">{k}</span>
+              <span className="text-primary text-right break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
 
-  // Helper to compute resolved target output filepath
-  const computeOutputPath = (ext: string): string => {
-    let dir = globalSettings.defaultOutputDir || '.';
-    if (outputSettings.mode === 'source' && selectedFile) {
-      dir = selectedFile.substring(0, Math.max(selectedFile.lastIndexOf('\\'), selectedFile.lastIndexOf('/')));
-    } else if (outputSettings.mode === 'custom' && outputSettings.customDir) {
-      dir = outputSettings.customDir;
-    }
+const Base64Tool: React.FC<ToolCtx> = ({ files, setFiles }) => {
+  const { language, t } = useI18n();
+  const vi = language === 'vi';
+  const file = firstImage(files);
+  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
+  const [url, setUrl] = useState('');
+  const [format, setFormat] = useState<'url' | 'html' | 'css'>('url');
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
+  const [copied, setCopied] = useState(false);
 
-    const filenameWithoutExt = selectedFile
-      ? selectedFile.split('\\').pop()?.split('/').pop()?.replace(/\.[^/.]+$/, '') || 'image'
-      : 'image';
-
-    const pfx = outputSettings.prefix || '';
-    const sfx = outputSettings.suffix || '';
-    return `${dir}\\${pfx}${filenameWithoutExt}${sfx}.${ext.replace(/^\./, '')}`;
-  };
-
-  const handleExecute = async () => {
-    if (!selectedFile && activeTab !== 'base64') {
-      setError('Vui lòng chọn tệp hình ảnh trước.');
-      return;
-    }
-
-    setIsProcessing(true);
+  useEffect(() => {
+    setUrl('');
     setError('');
-    setResult(null);
+    if (!file) return;
+    let alive = true;
+    api?.executeTask({ action: 'image:to_base64', params: { input_path: file }, silent: true }).then((r) => {
+      if (!alive) return;
+      if (r.success) setUrl(r.data.data_url);
+      else setError(r.error || 'Error');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [file]);
 
-    const startTime = Date.now();
+  const code = format === 'html' ? `<img src="${url}" alt="">` : format === 'css' ? `background-image: url("${url}");` : url;
+  const cleaned = input.replace(/\s/g, '');
+  const src = cleaned.startsWith('data:') ? cleaned : cleaned ? `data:image/png;base64,${cleaned}` : '';
 
-    try {
-      let action = '';
-      let params: any = {};
-      const originalExt = selectedFile.split('.').pop() || 'png';
-
-      if (activeTab === 'convert') {
-        action = 'image:convert';
-        const outExt = targetFormat.toLowerCase() === 'jpeg' ? 'jpg' : targetFormat.toLowerCase();
-        const outPath = computeOutputPath(outExt);
-        params = {
-          input_path: selectedFile,
-          output_path: outPath,
-          format: targetFormat,
-          quality
-        };
-      } else if (activeTab === 'compress') {
-        action = 'image:compress';
-        const outPath = computeOutputPath(originalExt);
-        params = {
-          input_path: selectedFile,
-          output_path: outPath,
-          quality
-        };
-      } else if (activeTab === 'resize' || activeTab === 'edit') {
-        action = 'image:edit';
-        const outPath = computeOutputPath(originalExt);
-        params = {
-          input_path: selectedFile,
-          output_path: outPath,
-          options: {
-            rotate: rotateAngle,
-            flip_horizontal: flipH,
-            flip_vertical: flipV,
-            resize: activeTab === 'resize' ? {
-              mode: 'pixels',
-              width: resizeWidth,
-              height: resizeHeight,
-              preserve_aspect: preserveAspect
-            } : undefined,
-            watermark_text: watermarkText || undefined
-          }
-        };
-      } else if (activeTab === 'rembg') {
-        action = 'image:remove_bg';
-        const outPath = computeOutputPath('png');
-        params = {
-          input_path: selectedFile,
-          output_path: outPath,
-          bg_color: useCustomBg ? rembgBgColor : undefined
-        };
-      } else if (activeTab === 'exif') {
-        action = 'image:remove_meta';
-        const outPath = computeOutputPath(originalExt);
-        params = {
-          input_path: selectedFile,
-          output_path: outPath
-        };
-      } else if (activeTab === 'base64') {
-        if (selectedFile) {
-          action = 'image:to_base64';
-          params = { input_path: selectedFile };
-        } else if (base64Input) {
-          action = 'image:from_base64';
-          params = {
-            base64_data: base64Input,
-            output_path: computeOutputPath('png')
-          };
-        }
-      }
-
-      const res = await (window as any).api.executeTask({ action, params });
-      const durationMs = Date.now() - startTime;
-
-      if (res.success) {
-        setResult({ ...res.data, durationMs });
-        if (activeTab === 'base64' && res.data?.data_url) {
-          setBase64Output(res.data.data_url);
-        }
-        if (activeTab === 'exif' && res.data?.output_path) {
-          setExifData({ exif: {}, gps: {}, has_exif: false, total_tags: 0 });
-        }
-        // Auto open folder if requested
-        if (outputSettings.autoOpen && res.data?.output_path) {
-          (window as any).api.revealFile(res.data.output_path);
-        }
-      } else {
-        setError(res.error || 'Thao tác không thành công.');
-      }
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setIsProcessing(false);
-    }
+  const save = async () => {
+    setError('');
+    setSaved('');
+    const ext = (/^data:image\/([a-z0-9]+)/i.exec(cleaned)?.[1] || 'png').replace('jpeg', 'jpg');
+    const r = await api?.saveDialog({ defaultPath: `image.${ext}`, filters: [{ name: 'Image', extensions: [ext] }] });
+    if (!r || r.canceled || !r.filePath) return;
+    const res = await api!.executeTask({ action: 'image:from_base64', params: { base64_data: cleaned, output_path: r.filePath } });
+    if (res.success) setSaved(res.data?.output_path || r.filePath);
+    else setError(res.error || 'Error');
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Title */}
-      <div>
-        <h1 className="text-xl font-bold text-primary flex items-center gap-2">
-          <ImageIcon className="w-5 h-5 text-primary" />
-          <span>{t('image.title')}</span>
-        </h1>
-        <p className="text-xs text-muted mt-0.5">
-          {t('image.subtitle')}
-        </p>
+    <div className="space-y-4">
+      <div className="segment max-w-sm">
+        {(['encode', 'decode'] as const).map((m) => (
+          <button key={m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); setError(''); }}>
+            {m === 'encode' ? (vi ? 'Ảnh thành Base64' : 'Image to Base64') : vi ? 'Base64 thành ảnh' : 'Base64 to image'}
+          </button>
+        ))}
       </div>
-
-      {/* Tabs */}
-      <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
-
-      {/* File Dropzone */}
-      {activeTab !== 'base64' && (
-        <FileDropZone
-          files={selectedFiles}
-          onFilesChange={setSelectedFiles}
-          acceptLabel="PNG, JPG, WebP, BMP, TIFF, ICO"
-          filters={[{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tiff', 'ico'] }]}
-        />
-      )}
-
-      {/* Interactive Eyedropper Fullscreen Viewport Tab */}
-      {activeTab === 'eyedropper' && (
-        <div className="space-y-4">
-          {selectedFile ? (
-            <InteractiveEyedropper
-              imagePath={selectedFile}
-              dominantPalette={dominantPalette}
-            />
-          ) : (
-            <p className="p-8 text-center text-xs text-muted border border-dashed border-default rounded-xl bg-subtle">
-              Vui lòng chọn một tệp hình ảnh phía trên để bắt đầu soi pixel và trích xuất bảng màu.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Other Tabs Option Panels */}
-      {activeTab !== 'eyedropper' && (
-        <div className="p-5 rounded-xl bg-surface border border-default space-y-5">
-          {/* Format Converter Tab */}
-          {activeTab === 'convert' && (
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-primary">{t('image.tab_convert')}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] text-muted mb-1">{t('image.format_label')}</label>
-                  <select
-                    value={targetFormat}
-                    onChange={(e) => setTargetFormat(e.target.value)}
-                    className="w-full bg-subtle border border-default rounded-lg px-3 py-1.5 text-xs text-primary outline-none"
-                  >
-                    <option value="WEBP">WebP (Tối ưu web hiện đại)</option>
-                    <option value="PNG">PNG (Giữ kênh Alpha trong suốt)</option>
-                    <option value="JPG">JPG / JPEG (Phổ biến)</option>
-                    <option value="ICO">ICO (Favicon icon)</option>
-                    <option value="BMP">BMP (Bitmap)</option>
-                    <option value="TIFF">TIFF (Chất lượng in ấn)</option>
-                  </select>
-                </div>
-
-                {['JPG', 'WEBP'].includes(targetFormat) && (
-                  <div>
-                    <div className="flex justify-between text-[11px] text-muted mb-1">
-                      <span>{t('image.quality_label')}</span>
-                      <span className="font-mono font-bold text-primary">{quality}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="10"
-                      max="100"
-                      value={quality}
-                      onChange={(e) => setQuality(Number(e.target.value))}
-                      className="w-full accent-primary cursor-pointer"
-                    />
+      {mode === 'encode' ? (
+        <>
+          <FileDropZone files={file ? [file] : []} onFilesChange={setFiles} filters={FILTER} subtitle="PNG, JPG, WEBP, GIF, ICO" />
+          {url && (
+            <div className="panel p-4 grid md:grid-cols-[180px_minmax(0,1fr)] gap-4">
+              <img src={url} alt="" className="max-h-44 m-auto rounded bg-canvas-checker" />
+              <div className="space-y-3 min-w-0">
+                <div className="flex items-center gap-2">
+                  <div className="segment">
+                    {(['url', 'html', 'css'] as const).map((f) => (
+                      <button key={f} className={format === f ? 'on' : ''} onClick={() => setFormat(f)}>
+                        {f === 'url' ? 'Data URL' : f.toUpperCase()}
+                      </button>
+                    ))}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Compress Tab */}
-          {activeTab === 'compress' && (
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-primary">{t('image.tab_compress')}</h3>
-              <div>
-                <div className="flex justify-between text-[11px] text-muted mb-1">
-                  <span>{t('image.quality_label')}</span>
-                  <span className="font-mono font-bold text-primary">{quality}%</span>
+                  <Button
+                    variant="primary"
+                    icon={copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    onClick={() => {
+                      navigator.clipboard.writeText(code);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    }}
+                  >
+                    {copied ? t('action.copied') : t('action.copy')}
+                  </Button>
                 </div>
-                <input
-                  type="range"
-                  min="10"
-                  max="95"
-                  value={quality}
-                  onChange={(e) => setQuality(Number(e.target.value))}
-                  className="w-full accent-primary cursor-pointer"
-                />
-                <p className="text-[11px] text-muted mt-2">
-                  Mức khuyến nghị 75% - 85% giúp giảm dung lượng tối đa mà mắt thường không nhận biết được sự khác biệt.
+                <textarea readOnly rows={5} value={code.length > 6000 ? code.slice(0, 6000) + '...' : code} className="field font-mono" aria-label="Base64" />
+                <p className="text-[11px] text-muted">
+                  {vi ? 'Độ dài' : 'Length'}: {formatBytes(code.length)}
+                  {code.length > 100_000 && (vi ? '. Ảnh lớn nên để thành tệp riêng, nhúng vào trang sẽ làm trang chậm.' : '. Large images load faster as separate files.')}
                 </p>
               </div>
             </div>
           )}
-
-          {/* Resize & Crop Tab */}
-          {activeTab === 'resize' && (
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-primary">{t('image.tab_resize')}</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] text-muted mb-1">{t('image.width_label')}</label>
-                  <input
-                    type="number"
-                    value={resizeWidth}
-                    onChange={(e) => setResizeWidth(Number(e.target.value))}
-                    className="w-full bg-subtle border border-default rounded-lg px-3 py-1.5 text-xs text-primary font-mono outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-muted mb-1">{t('image.height_label')}</label>
-                  <input
-                    type="number"
-                    value={resizeHeight}
-                    onChange={(e) => setResizeHeight(Number(e.target.value))}
-                    className="w-full bg-subtle border border-default rounded-lg px-3 py-1.5 text-xs text-primary font-mono outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="lock_aspect"
-                  checked={preserveAspect}
-                  onChange={(e) => setPreserveAspect(e.target.checked)}
-                  className="accent-primary cursor-pointer"
-                />
-                <label htmlFor="lock_aspect" className="text-xs text-secondary cursor-pointer">
-                  {t('image.preserve_aspect')}
-                </label>
-              </div>
-            </div>
-          )}
-
-          {/* Filters & Watermark Tab */}
-          {activeTab === 'edit' && (
-            <div className="space-y-4">
-              <h3 className="text-xs font-semibold text-primary">{t('image.tab_edit')}</h3>
-              <div className="flex flex-wrap gap-4">
-                <div>
-                  <label className="block text-[11px] text-muted mb-1">{t('image.rotate_label')}</label>
-                  <select
-                    value={rotateAngle}
-                    onChange={(e) => setRotateAngle(Number(e.target.value))}
-                    className="bg-subtle border border-default rounded-lg px-3 py-1.5 text-xs text-primary outline-none"
-                  >
-                    <option value="0">0°</option>
-                    <option value="90">90°</option>
-                    <option value="180">180°</option>
-                    <option value="270">270°</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-4 pt-4">
-                  <label className="flex items-center gap-1.5 text-xs text-secondary cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={flipH}
-                      onChange={(e) => setFlipH(e.target.checked)}
-                      className="accent-primary"
-                    />
-                    <span>{t('image.flip_h')}</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 text-xs text-secondary cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={flipV}
-                      onChange={(e) => setFlipV(e.target.checked)}
-                      className="accent-primary"
-                    />
-                    <span>{t('image.flip_v')}</span>
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] text-muted mb-1">{t('image.watermark_label')}</label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: © HPhuc Toolkit"
-                  value={watermarkText}
-                  onChange={(e) => setWatermarkText(e.target.value)}
-                  className="w-full bg-subtle border border-default rounded-lg px-3 py-1.5 text-xs text-primary outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Rembg AI Tab */}
-          {activeTab === 'rembg' && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs font-semibold text-primary">{t('image.tab_rembg')}</h3>
-              </div>
-              <p className="text-xs text-muted leading-relaxed">
-                Tự động tách nền vật thể hoặc chân dung người không cần phông xanh bằng mô hình U2-Net ONNX cục bộ.
-              </p>
-
-              <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-secondary cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useCustomBg}
-                    onChange={(e) => setUseCustomBg(e.target.checked)}
-                    className="accent-primary"
-                  />
-                  <span>Thay nền bằng màu đơn sắc (Mặc định: Trong suốt PNG)</span>
-                </label>
-
-                {useCustomBg && (
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={rembgBgColor}
-                      onChange={(e) => setRembgBgColor(e.target.value)}
-                      className="w-8 h-8 rounded border border-default bg-transparent cursor-pointer"
-                    />
-                    <span className="font-mono text-xs text-primary">{rembgBgColor}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* EXIF Inspector & Stripper Tab */}
-          {activeTab === 'exif' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-primary" />
-                  <h3 className="text-xs font-semibold text-primary">{t('image.tab_exif')}</h3>
-                </div>
-                {exifData && (
-                  <span className="text-[11px] text-muted">
-                    {exifData.total_tags} thẻ metadata được phát hiện
-                  </span>
-                )}
-              </div>
-
-              {loadingExif ? (
-                <div className="p-4 text-center text-xs text-muted">Đang quét siêu dữ liệu EXIF...</div>
-              ) : exifData && exifData.has_exif ? (
-                <div className="space-y-3">
-                  <div className="max-h-48 overflow-y-auto border border-default rounded-lg bg-subtle divide-y divide-subtle">
-                    {Object.entries(exifData.exif).map(([k, v]: any, idx) => (
-                      <div key={idx} className="p-2 px-3 flex justify-between text-xs font-mono">
-                        <span className="text-muted">{k}</span>
-                        <span className="text-primary truncate max-w-[60%]">{String(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-muted">
-                    Nhấn "Thực thi" bên dưới để tạo bản sao hình ảnh sạch hoàn toàn không chứa bất kỳ siêu dữ liệu nào.
-                  </p>
-                </div>
-              ) : (
-                <div className="p-4 rounded-lg bg-subtle border border-default text-xs text-muted text-center">
-                  {selectedFile ? 'Hình ảnh này không chứa siêu dữ liệu EXIF hoặc đã được làm sạch.' : 'Vui lòng chọn ảnh để soi EXIF.'}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Base64 Tab */}
-          {activeTab === 'base64' && (
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-primary">{t('image.tab_base64')}</h3>
-              {base64Output && (
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center text-[11px] text-muted">
-                    <span>Base64 Data URL:</span>
-                    <button
-                      onClick={() => navigator.clipboard.writeText(base64Output)}
-                      className="text-primary hover:underline"
-                    >
-                      {t('action.copy')}
-                    </button>
-                  </div>
-                  <textarea
-                    readOnly
-                    rows={4}
-                    value={base64Output}
-                    className="w-full bg-subtle border border-default rounded-lg p-2.5 text-[11px] font-mono text-secondary outline-none"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Output Destination Settings */}
-          {activeTab !== 'base64' && (
-            <OutputConfig
-              settings={outputSettings}
-              onChange={setOutputSettings}
-              defaultSuffix="_processed"
-              sampleSourceFile={selectedFile}
-            />
-          )}
-
-          {/* Action Trigger Button */}
-          <div className="pt-2 flex items-center justify-between">
-            <Button
-              variant="primary"
-              size="lg"
-              loading={isProcessing}
-              disabled={isProcessing || (!selectedFile && activeTab !== 'base64')}
-              onClick={handleExecute}
-              icon={<ArrowRight className="w-4 h-4" />}
-            >
-              {isProcessing ? t('action.processing') : t('action.execute')}
-            </Button>
-          </div>
-
-          {/* Result Card or Error */}
-          {result && (
-            <ResultCard
-              success={true}
-              outputPath={result.output_path}
-              inputSize={result.input_size}
-              outputSize={result.output_size}
-              reductionPercent={result.reduction_percent}
-              durationMs={result.durationMs}
-            />
-          )}
-
-          {error && (
-            <ResultCard
-              success={false}
-              error={error}
-            />
-          )}
+        </>
+      ) : (
+        <div className="panel p-4 space-y-3">
+          <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} placeholder="data:image/png;base64,..." className="field font-mono" aria-label="Base64" />
+          {src && <img src={src} alt="" onError={() => setError(vi ? 'Chuỗi này không phải ảnh hợp lệ.' : 'This is not a valid image.')} onLoad={() => setError('')} className="max-h-56 rounded bg-canvas-checker" />}
+          <Button variant="primary" disabled={!src || !!error} onClick={save}>
+            {vi ? 'Lưu thành tệp ảnh' : 'Save as image file'}
+          </Button>
+          {saved && <ResultCard success outputPath={saved} />}
         </div>
       )}
+      {error && <ResultCard success={false} error={error} />}
     </div>
+  );
+};
+
+export const ImageToolsScreen: React.FC = () => {
+  const { t } = useI18n();
+  return (
+    <ToolScreen
+      screen="image"
+      title={t('image.title')}
+      subtitle={t('image.subtitle')}
+      icon={ImageIcon}
+      custom={{ eyedropper: (c) => <Eyedropper {...c} />, base64: (c) => <Base64Tool {...c} /> }}
+      extras={{ exif: ({ file }) => <ExifTable file={file} /> }}
+    />
   );
 };

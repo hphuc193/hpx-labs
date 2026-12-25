@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { UploadCloud, File, X, Plus, FolderOpen, AlertTriangle } from 'lucide-react';
+import { ArrowDownAZ, FilePlus2, GripVertical, X, Plus, FolderOpen, AlertTriangle } from 'lucide-react';
+import { FileBadge } from './FileBadge';
 import { Button } from './ui/Button';
 import { useI18n } from '../contexts/I18nContext';
 import { api, pathsFromDrop } from '../lib/api';
@@ -17,6 +18,10 @@ interface FileDropZoneProps {
   subtitle?: string;
   /** Allow picking folders instead of files */
   directory?: boolean;
+  /** The order matters: allow dragging rows and sorting by name */
+  sortable?: boolean;
+  selected?: string;
+  onSelect?: (path: string) => void;
 }
 
 export const FileDropZone: React.FC<FileDropZoneProps> = ({
@@ -29,9 +34,13 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
   filters = [],
   title,
   subtitle,
-  directory = false
+  directory = false,
+  sortable = false,
+  selected,
+  onSelect
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const [dragRow, setDragRow] = useState<number | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
   const [rejected, setRejected] = useState<string[]>([]);
   const [sizes, setSizes] = useState<Record<string, number>>({});
@@ -116,8 +125,8 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
         }`}
       >
         <div className={`max-w-md mx-auto ${files.length > 0 ? 'flex items-center justify-center gap-3' : 'space-y-2'}`}>
-          <div className="w-10 h-10 rounded-lg bg-surface border border-default flex items-center justify-center mx-auto text-secondary group-hover:text-primary transition-colors shrink-0">
-            <UploadCloud className="w-5 h-5" />
+          <div className={`w-10 h-10 rounded-lg bg-surface border border-default flex items-center justify-center text-secondary group-hover:text-primary transition-colors shrink-0 ${files.length > 0 ? '' : 'mx-auto'}`}>
+            <FilePlus2 className="w-5 h-5" />
           </div>
           <div className={files.length > 0 ? 'text-left' : ''}>
             <p className="text-xs font-semibold text-primary">
@@ -143,7 +152,7 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span className="flex-1">
             {t('dropzone.rejected', { count: rejected.length })}: {rejected.slice(0, 3).map(basename).join(', ')}
-            {rejected.length > 3 ? '…' : ''}
+            {rejected.length > 3 ? '...' : ''}
           </span>
           <button onClick={() => setRejected([])} className="cursor-pointer" aria-label="Dismiss">
             <X className="w-3 h-3" />
@@ -157,9 +166,14 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
           <div className="p-2 px-3.5 bg-subtle flex justify-between items-center text-xs">
             <span className="text-secondary font-medium">
               {t('dropzone.files_selected', { count: files.length })}
-              {totalSize > 0 && <span className="text-muted font-normal"> · {formatBytes(totalSize)}</span>}
+              {totalSize > 0 && <span className="text-muted font-normal">, {formatBytes(totalSize)}</span>}
             </span>
             <div className="flex gap-1">
+              {sortable && files.length > 1 && (
+                <Button size="sm" variant="ghost" icon={<ArrowDownAZ className="w-3 h-3" />} onClick={() => onFilesChange(files.slice().sort((a, b) => basename(a).localeCompare(basename(b), undefined, { numeric: true })))}>
+                  {language === 'vi' ? 'Theo tên' : 'By name'}
+                </Button>
+              )}
               {allowMultiple && (
                 <Button size="sm" variant="ghost" onClick={handlePick} icon={<Plus className="w-3 h-3" />}>
                   {t('dropzone.add_more')}
@@ -173,10 +187,43 @@ export const FileDropZone: React.FC<FileDropZoneProps> = ({
 
           <div className="max-h-48 overflow-y-auto divide-y divide-subtle">
             {files.map((fp, i) => (
-              <div key={fp} className="p-2 px-3 flex items-center justify-between text-xs hover:bg-surface-hover gap-3 transition-colors">
+              <div
+                key={fp}
+                draggable={sortable}
+                onDragStart={(e) => {
+                  setDragRow(i);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', String(i));
+                }}
+                onDragOver={(e) => {
+                  if (dragRow === null) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onDrop={(e) => {
+                  if (dragRow === null) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const next = files.slice();
+                  const [it] = next.splice(dragRow, 1);
+                  next.splice(i, 0, it);
+                  setDragRow(null);
+                  onFilesChange(next);
+                }}
+                onDragEnd={() => setDragRow(null)}
+                onClick={() => onSelect?.(fp)}
+                aria-current={selected === fp && files.length > 1 ? 'true' : undefined}
+                className={`p-2 px-3 flex items-center justify-between text-xs hover:bg-surface-hover gap-3 transition-colors ${onSelect ? 'cursor-pointer' : ''} ${dragRow === i ? 'opacity-40' : ''} ${selected === fp && files.length > 1 ? 'bg-surface-active' : ''}`}
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <File className="w-3.5 h-3.5 text-muted shrink-0" />
-                  <span className="text-primary truncate font-mono text-[11px]" title={fp}>
+                  {sortable && files.length > 1 && (
+                    <span className="flex items-center text-muted shrink-0 cursor-grab">
+                      <GripVertical className="w-3.5 h-3.5" />
+                      <span className="tabular-nums w-4 text-right">{i + 1}</span>
+                    </span>
+                  )}
+                  <FileBadge path={fp} size={20} />
+                  <span className="text-primary truncate" title={fp}>
                     {basename(fp)}
                   </span>
                   {sizes[fp] === -1 ? (

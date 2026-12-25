@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { CheckCircle2, AlertCircle, FolderOpen, ExternalLink, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from './ui/Button';
 import { Badge } from './ui/Badge';
+import { suggestToolsForFiles } from '../lib/toolRegistry';
+import { useAppState } from '../contexts/AppStateContext';
 import { useI18n } from '../contexts/I18nContext';
 import { api } from '../lib/api';
 import { formatBytes, formatDuration } from '../lib/format';
@@ -18,6 +20,8 @@ interface ResultCardProps {
   durationMs?: number;
   /** Additional output files (e.g. split PDF parts) */
   extraFiles?: string[];
+  /** Offer other tools that can open the result */
+  handOff?: boolean;
 }
 
 export const ResultCard: React.FC<ResultCardProps> = ({
@@ -30,9 +34,12 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   outputSize,
   reductionPercent,
   durationMs,
-  extraFiles
+  extraFiles,
+  handOff
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const { navigate } = useAppState();
+  const next = handOff && outputPath ? suggestToolsForFiles([outputPath], 6) : [];
   const [copied, setCopied] = useState<boolean>(false);
   const [showDetails, setShowDetails] = useState(false);
 
@@ -97,7 +104,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       </div>
 
       {(outputPath || message) && (
-        <div className="bg-surface/60 rounded-lg p-2.5 border border-default/60 space-y-1.5">
+        <div className="bg-surface rounded-lg p-2.5 border border-default space-y-1.5">
           {message && <p className="text-primary text-xs leading-relaxed">{message}</p>}
           {outputPath && (
             <div className="flex items-center justify-between gap-2">
@@ -140,6 +147,21 @@ export const ResultCard: React.FC<ResultCardProps> = ({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {next.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-muted mr-1">{language === 'vi' ? 'Dùng tiếp tệp này:' : 'Continue with this file:'}</span>
+          {next.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button key={tool.id} onClick={() => navigate(tool.screen, { tab: tool.tab, files: [outputPath!] })} className="chip !h-6 !px-2 !text-[11px]">
+                <Icon className="w-3 h-3" />
+                {(tool.short || tool.name)[language]}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

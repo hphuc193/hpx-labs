@@ -88,18 +88,32 @@ def convert_video(
     resolution: Optional[str] = None, # "1920x1080", "1280x720", "854x480"
     crf: int = 23, # 18-28 (lower = better quality)
     preset: str = "medium",
-    remove_audio: bool = False
+    remove_audio: bool = False,
+    fps: int = 0,
+    progress=None
 ) -> Dict[str, Any]:
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     
     cmd = ["ffmpeg", "-y", "-i", input_path]
     
+    filters = []
     if resolution:
-        cmd.extend(["-vf", f"scale={resolution}"])
+        # Fit inside the requested box, keep the aspect ratio, never upscale
+        w, h = (int(x) for x in resolution.lower().split("x"))
+        filters.append(
+            f"scale=w='if(gte(iw,ih),min({w},iw),min({h},iw))':h='if(gte(iw,ih),min({h},ih),min({w},ih))'"
+            ":force_original_aspect_ratio=decrease:force_divisible_by=2"
+        )
+    if fps:
+        filters.append(f"fps={int(fps)}")
+    if filters:
+        cmd.extend(["-vf", ",".join(filters)])
         
     target_ext = os.path.splitext(output_path)[1].lower()
     if target_ext in ('.mp4', '.mov', '.mkv'):
-        cmd.extend(["-c:v", "libx264", "-crf", str(crf), "-preset", preset])
+        cmd.extend(["-c:v", "libx264", "-crf", str(crf), "-preset", preset, "-pix_fmt", "yuv420p"])
+        if target_ext != '.mkv':
+            cmd.extend(["-movflags", "+faststart"])
     elif target_ext == '.webm':
         cmd.extend(["-c:v", "libvpx-vp9", "-crf", str(crf), "-b:v", "0"])
         
@@ -112,10 +126,10 @@ def convert_video(
             cmd.extend(["-c:a", "aac", "-b:a", "192k"])
             
     cmd.append(output_path)
-    
-    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"FFmpeg thất bại: {proc.stderr[-500:]}")
+
+    from services.media_processing.media_extra import _run
+    total = get_media_info(input_path).get("duration_seconds") or 0
+    _run(cmd[2:], "Chuyển đổi video", total, progress)
         
     return {
         "output_path": output_path,
@@ -128,9 +142,20 @@ def trim_video(
     output_path: str,
     start_time: str, # "00:00:05" or "5.0"
     duration: Optional[str] = None, # "00:00:10" or "10"
-    end_time: Optional[str] = None
+    end_time: Optional[str] = None,
+    precise: bool = False,
+    progress=None
 ) -> Dict[str, Any]:
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+
+    if precise:
+        # Stream copy can only cut on keyframes; re-encode to hit the exact frame
+        from services.media_processing.media_extra import _run, _venc
+        args = ["-ss", str(start_time), "-i", input_path]
+        if duration:
+            args += ["-t", str(duration)]
+        _run([*args, *_venc(output_path), output_path], "Cắt video")
+        return {"output_path": output_path, "input_size": os.path.getsize(input_path), "output_size": os.path.getsize(output_path)}
     
     cmd = ["ffmpeg", "-y", "-ss", str(start_time), "-i", input_path]
     if duration:

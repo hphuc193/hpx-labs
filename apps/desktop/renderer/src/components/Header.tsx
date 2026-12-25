@@ -5,6 +5,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useI18n } from '../contexts/I18nContext';
 import { Logo } from './Logo';
 import { TaskCenter } from './TaskCenter';
+import { UpdateButton } from './UpdateButton';
 
 interface HeaderProps {
   currentScreen: NavItem;
@@ -16,6 +17,7 @@ export const SCREEN_TITLE_KEYS: Record<NavItem, string> = {
   home: 'nav.home',
   all: 'nav.all',
   image_studio: 'nav.image_studio',
+  office: 'nav.office',
   image: 'nav.image',
   pdf: 'nav.pdf',
   media: 'nav.media',
@@ -64,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ currentScreen, onOpenCommand, on
           <kbd className="text-[9px] font-mono bg-subtle border border-default px-1 rounded text-muted">Ctrl K</kbd>
         </button>
 
+        <UpdateButton />
         <TaskCenter />
 
         <button

@@ -1,7 +1,7 @@
 # Chiến Lược & Báo Cáo Kiểm Thử (Testing Strategy)
 
 ## 1. Mục tiêu kiểm thử
-Bộ công cụ **HPhuc Toolkit** tuân thủ nguyên tắc: *"Không bao giờ tuyên bố tính năng hoạt động nếu chưa được kiểm thử thực tế hoặc chưa công khai giới hạn."*
+Bộ công cụ **HPX labs** tuân thủ nguyên tắc: *"Không bao giờ tuyên bố tính năng hoạt động nếu chưa được kiểm thử thực tế hoặc chưa công khai giới hạn."*
 
 ## 2. Các tầng kiểm thử (Testing Layers)
 
@@ -23,3 +23,6 @@ Bộ công cụ **HPhuc Toolkit** tuân thủ nguyên tắc: *"Không bao giờ 
 - Khả năng kéo thả tệp tin (Drag & Drop) vào các vùng nhận tệp.
 - Chuyển đổi giao diện Sáng / Tối / Tự động theo hệ thống (Dark / Light Theme).
 - Tra cứu công cụ nhanh qua Command Palette (`Ctrl+K`).
+
+### 2.4. Mọi công cụ với tham số thật của giao diện
+`tests/integration/test_tool_specs.py` chạy từng công cụ bằng tham số mặc định mà biểu mẫu tạo ra và kiểm tra bản xem trước. Chia nhỏ để chạy song song bằng biến `HPX_SPEC_PART`, ví dụ `1/3`, `2/3`, `3/3`. Cần `node`, `ffmpeg` trong `PATH`, và gói OCR tiếng Anh của Windows.

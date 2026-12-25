@@ -64,7 +64,7 @@ export const AllToolsScreen: React.FC = () => {
       <div className="flex flex-wrap gap-1.5 border-b border-default pb-3" role="tablist">
         {[
           { id: 'all', label: t('all.filter_all') },
-          { id: 'favorites', label: `★ ${t('home.favorites')}` },
+          { id: 'favorites', label: t('home.favorites') },
           ...TOOL_GROUPS.map((g) => ({ id: g.id, label: g.name[language] }))
         ].map((c) => (
           <button
@@ -72,9 +72,7 @@ export const AllToolsScreen: React.FC = () => {
             role="tab"
             aria-selected={filter === c.id}
             onClick={() => setFilter(c.id as any)}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
-              filter === c.id ? 'btn-primary' : 'bg-subtle text-secondary hover:text-primary border border-default hover:bg-surface-hover'
-            }`}
+            className={`chip ${filter === c.id ? 'on' : ''}`}
           >
             {c.label}
           </button>
@@ -85,7 +83,7 @@ export const AllToolsScreen: React.FC = () => {
 
       {grouped.map(({ group, tools }) => (
         <section key={group.id} className="space-y-2.5">
-          <h2 className="text-[11px] font-semibold text-muted uppercase tracking-wider">{group.name[language]}</h2>
+          <h2 className="text-xs font-semibold text-secondary">{group.name[language]}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {tools.map((tool) => {
               const Icon = tool.icon;
@@ -101,12 +99,12 @@ export const AllToolsScreen: React.FC = () => {
                 >
                   <div>
                     <div className="flex justify-between items-start">
-                      <div className="w-8 h-8 rounded-lg bg-subtle flex items-center justify-center border border-default text-primary">
+                      <div className="w-8 h-8 rounded-lg bg-subtle flex items-center justify-center border border-default" style={{ color: `var(--tone-${tool.group})` }}>
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="flex items-center gap-1.5">
                         {tool.isNew && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--success-subtle)] text-[var(--success)]">NEW</span>
+                          <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-[var(--success-subtle)] text-[var(--success)]">{language === 'vi' ? 'Mới' : 'New'}</span>
                         )}
                         {tool.badge && (
                           <span className="text-[9px] px-1.5 py-0.5 rounded font-mono bg-surface-active text-muted border border-default">{tool.badge}</span>

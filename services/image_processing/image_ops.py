@@ -74,7 +74,8 @@ def convert_image(
     input_path: str,
     output_path: str,
     target_format: str,
-    quality: int = 85
+    quality: int = 85,
+    palette_png: bool = False
 ) -> Dict[str, Any]:
     target_format = target_format.upper()
     if target_format == 'JPG':
@@ -83,15 +84,22 @@ def convert_image(
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     
     with Image.open(input_path) as img:
+        # Giữ đúng chiều ảnh chụp từ điện thoại (cờ xoay EXIF)
+        img = ImageOps.exif_transpose(img)
         # Xử lý kênh alpha nếu định dạng đích không hỗ trợ
-        if target_format in ('JPEG', 'BMP') and img.mode in ('RGBA', 'LA', 'P'):
-            bg = Image.new('RGB', img.size, (255, 255, 255))
-            if img.mode == 'P':
-                img = img.convert('RGBA')
-            bg.paste(img, mask=img.split()[-1] if len(img.split()) == 4 else None)
-            img_to_save = bg
+        if target_format in ('JPEG', 'BMP'):
+            if img.mode in ('RGBA', 'LA', 'P', 'PA'):
+                rgba = img.convert('RGBA')
+                img_to_save = Image.new('RGB', img.size, (255, 255, 255))
+                img_to_save.paste(rgba, mask=rgba.getchannel('A'))
+            else:
+                img_to_save = img.convert('RGB') if img.mode not in ('RGB', 'L') else img.copy()
         else:
             img_to_save = img.copy()
+        if palette_png and target_format == 'PNG' and img_to_save.mode in ('RGB', 'RGBA'):
+            # 256 màu có dither: thường giảm 60-80% dung lượng PNG
+            method = Image.Quantize.FASTOCTREE if img_to_save.mode == 'RGBA' else Image.Quantize.MEDIANCUT
+            img_to_save = img_to_save.quantize(256, method=method, dither=Image.Dither.FLOYDSTEINBERG)
 
         save_kwargs: Dict[str, Any] = {}
         if target_format in ('JPEG', 'WEBP'):
@@ -133,7 +141,7 @@ def compress_image(
     elif ext in ('.webp',):
         target_format = 'WEBP'
     
-    return convert_image(input_path, output_path, target_format, quality)
+    return convert_image(input_path, output_path, target_format, quality, palette_png=quality < 90)
 
 def edit_image(
     input_path: str,
@@ -143,7 +151,10 @@ def edit_image(
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     
     with Image.open(input_path) as img:
-        res = img.copy()
+        # Respect the camera orientation flag, otherwise phone photos come out sideways
+        res = ImageOps.exif_transpose(img)
+        if res.mode in ('P', 'PA', '1', 'I;16', 'CMYK'):
+            res = res.convert('RGBA' if 'transparency' in img.info or res.mode == 'PA' else 'RGB')
         
         # 1. Rotate
         rotate_deg = options.get("rotate", 0)
@@ -174,6 +185,11 @@ def edit_image(
                         new_h = max(1, int(new_w / aspect))
                     elif new_h != orig_h and new_w == orig_w:
                         new_w = max(1, int(new_h * aspect))
+                    else:
+                        # Both sides given: fit inside the box instead of stretching
+                        scale = min(new_w / orig_w, new_h / orig_h)
+                        new_w = max(1, round(orig_w * scale))
+                        new_h = max(1, round(orig_h * scale))
             res = res.resize((new_w, new_h), Image.Resampling.LANCZOS)
             
         # 4. Crop
@@ -186,6 +202,17 @@ def edit_image(
             if right > left and bottom > top:
                 res = res.crop((left, top, right, bottom))
                 
+        # 4b. Aspect-ratio crop, anchored by percentage
+        ratio = options.get("crop_ratio")
+        if ratio and ratio != "none":
+            a, b = (float(x) for x in str(ratio).split(":"))
+            w, h = res.size
+            cw, ch = (w, round(w * b / a)) if w / h < a / b else (round(h * a / b), h)
+            ax = float(options.get("crop_x", 50)) / 100
+            ay = float(options.get("crop_y", 50)) / 100
+            x, y = round((w - cw) * ax), round((h - ch) * ay)
+            res = res.crop((x, y, x + cw, y + ch))
+
         # 5. Brightness, Contrast, Saturation
         if "brightness" in options:
             val = float(options["brightness"]) # 1.0 = normal
