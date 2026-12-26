@@ -78,6 +78,9 @@ export interface DesktopApi {
   getSettings(): Promise<any>;
   saveSettings(s: any): Promise<any>;
   resetSettings(): Promise<any>;
+  onSettings(cb: (s: any) => void): Unsubscribe;
+  onNavigate(cb: (screen: string) => void): Unsubscribe;
+  getPendingScreen(): Promise<string>;
   batchRenameUndo(): Promise<{ restored: number; errors: string[] }>;
   getAppPaths(): Promise<{ downloads: string; defaultOutputDir: string; temp: string; userData: string }>;
   getAppInfo(): Promise<AppInfo>;

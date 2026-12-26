@@ -21,7 +21,9 @@ import {
   Upload,
   Trash2,
   Info,
-  Copy
+  Copy,
+  PanelTop,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useI18n } from '../contexts/I18nContext';
 import { Logo } from '../components/Logo';
@@ -33,6 +35,8 @@ import { Badge } from '../components/ui/Badge';
 import { api, AppInfo } from '../lib/api';
 import { UpdatePanel } from '../components/UpdateButton';
 import { formatBytes } from '../lib/format';
+import { useAppState } from '../contexts/AppStateContext';
+import { normalizeNotch } from '../notch/config';
 
 interface DiagCheck {
   id: string;
@@ -99,6 +103,8 @@ export const SettingsScreen: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { settings, updateSettings, reload } = useSettings();
   const { toast } = useToast();
+  const { navigate } = useAppState();
+  const vi = language === 'vi';
   const [diag, setDiag] = useState<Diagnostics | null>(null);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState('');
@@ -310,6 +316,19 @@ export const SettingsScreen: React.FC = () => {
           />
           <Toggle checked={settings.snapToGrid} onChange={(v) => updateSettings({ snapToGrid: v })} label={t('settings.snap')} desc={t('settings.snap_desc')} />
         </div>
+      </Section>
+
+      <Section
+        icon={PanelTop}
+        title={vi ? 'Vùng tai thỏ' : 'Notch'}
+        desc={vi ? 'Một vùng nhỏ ở mép trên màn hình: kéo tệp tới là đổi định dạng, cất tạm, hoặc mở tiện ích nhanh.' : 'A small area at the top edge of the screen: drag files there to convert them, keep them for later or use quick utilities.'}
+        right={
+          <Button size="sm" variant="outline" onClick={() => navigate('notch')} icon={<SlidersHorizontal className="w-3 h-3" />}>
+            {vi ? 'Tùy chỉnh' : 'Customize'}
+          </Button>
+        }
+      >
+        <Toggle checked={settings.notch?.enabled === true} onChange={(v) => updateSettings({ notch: { ...normalizeNotch(settings.notch), enabled: v } })} label={vi ? 'Bật vùng tai thỏ' : 'Turn on the notch'} />
       </Section>
 
       <Section icon={RefreshCw} title={t('settings.updates')} desc={t('settings.updates_desc')}>

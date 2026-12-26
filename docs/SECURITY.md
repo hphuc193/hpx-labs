@@ -10,6 +10,8 @@
 
 - **Cập nhật:** bản cài đặt hỏi GitHub Releases khi mở và mỗi 4 giờ, tải bản mới qua HTTPS và đối chiếu mã SHA-512 trong `latest.yml` trước khi cài. Ứng dụng chưa có chữ ký số nên không kiểm tra được chữ ký nhà phát hành. Có thể tắt trong Cài đặt.
 
+- **Vùng tai thỏ:** khi bật, ứng dụng đọc vị trí con trỏ và trạng thái nút chuột trái để biết lúc bạn kéo tệp tới gần; không ghi lại gì và không theo dõi bàn phím. Bộ nhớ tạm chỉ được đọc khi bạn mở mục Tiện ích, bấm dán hoặc chụp màn hình. Danh sách kệ tệp nằm trong `notch-shelf.json`, ảnh chụp và ảnh dán nằm trong `notch-files`, tự xóa sau 7 ngày nếu không còn trên kệ, đều ở thư mục dữ liệu ứng dụng.
+
 ## 2. Cách ly tiến trình & Chống XSS / Command Injection
 - **Electron Sandbox & Context Isolation:** Bật `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, chặn điều hướng trái phép (`will-navigate`) và chỉ cho phép mở liên kết `https://` ngoài trình duyệt hệ thống (`setWindowOpenHandler`).
 - **Content-Security-Policy (CSP):** Bản phát hành áp dụng CSP nghiêm ngặt (`script-src 'self'`), loại bỏ inline script và làm sạch mã SVG (`sanitizeSvg`) trước khi hiển thị xem trước để chống XSS.

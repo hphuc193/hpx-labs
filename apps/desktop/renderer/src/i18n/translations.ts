@@ -30,6 +30,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.dev': 'Công cụ Lập trình',
     'nav.batch': 'Xử lý Hàng loạt',
     'nav.workflow': 'Quy trình Tự động',
+    'nav.notch': 'Vùng tai thỏ',
     'nav.history': 'Lịch sử Tác vụ',
     'nav.settings': 'Cài đặt',
 
@@ -450,6 +451,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.dev': 'Developer Tools',
     'nav.batch': 'Batch Processing',
     'nav.workflow': 'Workflows',
+    'nav.notch': 'Notch',
     'nav.history': 'Activity History',
     'nav.settings': 'Settings',
 

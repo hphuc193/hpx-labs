@@ -11,6 +11,7 @@ export type NavItem =
   | 'dev'
   | 'batch'
   | 'workflow'
+  | 'notch'
   | 'history'
   | 'settings';
 

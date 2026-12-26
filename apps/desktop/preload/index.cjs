@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('api', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
   resetSettings: () => ipcRenderer.invoke('settings:reset'),
+  onSettings: subscribe('settings:update'),
 
   // Batch rename
   batchRenamePreview: (payload) => ipcRenderer.invoke('batch:rename_preview', payload),
@@ -61,11 +62,40 @@ contextBridge.exposeInMainWorld('api', {
   cleanTemp: () => ipcRenderer.invoke('app:clean_temp'),
   openLogsFolder: () => ipcRenderer.invoke('app:open_logs'),
   onOpenFiles: subscribe('app:open-files'),
+  getPendingScreen: () => ipcRenderer.invoke('app:get_pending_screen'),
+  onNavigate: subscribe('app:navigate'),
 
   // Updates
   getUpdate: () => ipcRenderer.invoke('update:get'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   restartToUpdate: () => ipcRenderer.invoke('update:restart'),
-  onUpdate: subscribe('update:state')
+  onUpdate: subscribe('update:state'),
+
+  // Notch
+  notch: {
+    init: () => ipcRenderer.invoke('notch:init'),
+    demo: () => ipcRenderer.invoke('notch:demo'),
+    layout: (rect, open) => ipcRenderer.send('notch:layout', rect, open),
+    passDrag: () => ipcRenderer.send('notch:pass'),
+    focus: () => ipcRenderer.send('notch:focus'),
+    saveShelf: (paths) => ipcRenderer.send('notch:shelf', paths),
+    dragOut: (paths) => ipcRenderer.send('notch:drag', paths),
+    thumb: (path) => ipcRenderer.invoke('notch:thumb', path),
+    stash: (name, data) => ipcRenderer.invoke('notch:stash', name, data),
+    copyFiles: (paths) => ipcRenderer.invoke('notch:copy_files', paths),
+    copyText: (text) => ipcRenderer.invoke('notch:copy_text', text),
+    clipboard: () => ipcRenderer.invoke('notch:clipboard'),
+    clipboardImage: () => ipcRenderer.invoke('notch:clipboard_image'),
+    media: (cmd) => ipcRenderer.invoke('notch:media', cmd),
+    awake: (on) => ipcRenderer.invoke('notch:awake', on),
+    snip: () => ipcRenderer.invoke('notch:snip'),
+    notify: (title, body) => ipcRenderer.invoke('notch:notify', title, body),
+    openApp: (target) => ipcRenderer.invoke('notch:open_app', target),
+    onPointer: subscribe('notch:pointer'),
+    onOpen: subscribe('notch:open'),
+    onClose: subscribe('notch:close'),
+    onBlur: subscribe('notch:blur'),
+    onDragEnd: subscribe('notch:drag_end')
+  }
 });

@@ -1,6 +1,6 @@
-# Bảng tính năng HPX labs 2.0.0
+# Bảng tính năng HPX labs 2.1.0
 
-106 công cụ có trong giao diện, lấy từ `apps/desktop/renderer/src/lib/toolRegistry.ts`.
+107 công cụ có trong giao diện, lấy từ `apps/desktop/renderer/src/lib/toolRegistry.ts`.
 
 Điểm chung: xem trước kết quả trước khi lưu ở hầu hết công cụ xử lý tệp, chọn nơi lưu, không ghi đè tệp gốc, lịch sử tác vụ, và nút dùng tiếp kết quả cho công cụ khác.
 
@@ -148,12 +148,13 @@
 |---|---|
 | Image Editor Studio | Chỉnh sửa đa lớp, AI xóa vật thể, HSL, cắt, watermark |
 
-## Tự động hóa (2)
+## Tự động hóa (3)
 
 | Công cụ | Làm gì |
 |---|---|
 | Xử lý hàng loạt | Áp dụng một thao tác cho hàng trăm tệp, song song |
 | Quy trình tự động | Ghép nhiều bước thành dây chuyền tái sử dụng |
+| Vùng tai thỏ | Kéo tệp tới mép trên màn hình để đổi định dạng ngay, kệ tệp, tiện ích nhanh |
 
 ## Giới hạn cần biết
 
@@ -163,4 +164,5 @@
 - **Làm sạch, gộp, tách Excel:** tệp kết quả chứa giá trị, công thức không được giữ khi làm sạch.
 - **OCR:** dùng bộ OCR của Windows. Muốn đọc tiếng Việt chính xác cần cài gói OCR tiếng Việt trong Cài đặt Windows.
 - **Che thông tin PDF:** nếu việc xóa làm xê dịch chữ khác, trang đó được chuyển thành ảnh 220 DPI để giữ bố cục.
+- **Vùng tai thỏ:** không nhận tệp kéo từ ứng dụng chạy bằng quyền quản trị, do Windows chặn. Một lần thả chạy một ô.
 - **Giọng Google, Microsoft Edge, Whisper Cloud, ElevenLabs:** cần mạng, xem [SECURITY.md](SECURITY.md).

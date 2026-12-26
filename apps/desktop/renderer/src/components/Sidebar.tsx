@@ -16,7 +16,8 @@ import {
   Keyboard,
   Layers,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  PanelTop
 } from 'lucide-react';
 import { NavItem } from '../types';
 import { useI18n } from '../contexts/I18nContext';
@@ -29,7 +30,7 @@ interface SidebarProps {
   activeTaskCount?: number;
 }
 
-export const NAV_ORDER: NavItem[] = ['home', 'all', 'image_studio', 'office', 'image', 'pdf', 'media', 'audio', 'file', 'dev', 'batch', 'workflow', 'history', 'settings'];
+export const NAV_ORDER: NavItem[] = ['home', 'all', 'image_studio', 'office', 'image', 'pdf', 'media', 'audio', 'file', 'dev', 'batch', 'workflow', 'notch', 'history', 'settings'];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentScreen,
@@ -115,7 +116,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       titleKey: 'nav.section_automation',
       items: [
         { id: 'batch', labelKey: 'nav.batch', icon: Zap },
-        { id: 'workflow', labelKey: 'nav.workflow', icon: Sparkles }
+        { id: 'workflow', labelKey: 'nav.workflow', icon: Sparkles },
+        { id: 'notch', labelKey: 'nav.notch', icon: PanelTop }
       ]
     },
     {

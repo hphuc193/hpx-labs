@@ -13,6 +13,7 @@ Tài liệu này ghi nhận đầy đủ tất cả các phím tắt và thao t�
 | `Ctrl + ,` | Cài đặt ứng dụng | Mở màn hình tùy biến giao diện, ngôn ngữ, hiệu năng |
 | `Ctrl + H` | Lịch sử tác vụ | Mở trang kiểm tra trạng thái và lịch sử xử lý tệp |
 | `Ctrl + /` | Bảng phím tắt | Hiển thị hộp thoại hướng dẫn phím tắt |
+| `Ctrl + Shift + Space` | Vùng tai thỏ | Mở từ bất kỳ đâu khi tính năng đang bật, đổi được trong phần tùy chỉnh. `Escape` để đóng |
 | `Escape` | Hủy thao tác | Đóng nhanh modal, hủy chọn hoặc thoát công cụ |
 | `Ctrl + O` / `Ctrl + N` / `Ctrl + S` | Image Studio | Mở ảnh, tạo canvas mới, lưu dự án `.hptimg` |
 | `Ctrl + Z` | Hoàn tác (Undo) | Quay lại trạng thái chỉnh sửa trước đó |

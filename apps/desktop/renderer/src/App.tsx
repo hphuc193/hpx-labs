@@ -24,6 +24,7 @@ const AudioToolsScreen = lazy(() => import('./screens/AudioToolsScreen').then((m
 const FileUtilitiesScreen = lazy(() => import('./screens/FileUtilitiesScreen').then((m) => ({ default: m.FileUtilitiesScreen })));
 const DeveloperToolsScreen = lazy(() => import('./screens/DeveloperToolsScreen').then((m) => ({ default: m.DeveloperToolsScreen })));
 const BatchProcessingScreen = lazy(() => import('./screens/BatchProcessingScreen').then((m) => ({ default: m.BatchProcessingScreen })));
+const NotchScreen = lazy(() => import('./screens/NotchScreen').then((m) => ({ default: m.NotchScreen })));
 const WorkflowsScreen = lazy(() => import('./screens/WorkflowsScreen').then((m) => ({ default: m.WorkflowsScreen })));
 
 const ScreenFallback: React.FC = () => (
@@ -87,6 +88,14 @@ const AppContent: React.FC = () => {
     };
     api?.getPendingFiles?.().then(route).catch(() => {});
     const off = api?.onOpenFiles?.(route);
+    return () => off?.();
+  }, [navigate]);
+
+  // Screens opened from the tray or the notch
+  useEffect(() => {
+    const go = (s: string) => (NAV_ORDER as string[]).includes(s) && navigate(s as any);
+    api?.getPendingScreen?.().then(go).catch(() => {});
+    const off = api?.onNavigate?.(go);
     return () => off?.();
   }, [navigate]);
 
@@ -180,6 +189,7 @@ const AppContent: React.FC = () => {
                 {screen === 'dev' && <DeveloperToolsScreen />}
                 {screen === 'batch' && <BatchProcessingScreen />}
                 {screen === 'workflow' && <WorkflowsScreen />}
+                {screen === 'notch' && <NotchScreen />}
                 {screen === 'history' && <TaskHistoryScreen />}
                 {screen === 'settings' && <SettingsScreen />}
               </div>

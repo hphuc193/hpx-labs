@@ -1,5 +1,15 @@
 # Nhật Ký Thay Đổi (Changelog)
 
+## [2.1.0] - 2026-12-26
+### Vùng tai thỏ
+- Vùng nhỏ ở mép trên giữa màn hình, bật trong **Cài đặt** hoặc màn hình **Vùng tai thỏ**. Kéo tệp tới gần thì tự mở ra, thả vào một ô để đổi định dạng ngay. Chỉ những ô hợp với loại tệp đang kéo mới hiện.
+- Ô thao tác nhanh thêm, bớt, sắp xếp, đổi tên và chỉnh tùy chọn được.
+- Kệ tệp: cất tạm tệp từ nhiều nơi, kéo ra lại một lần, chép để dán, hoặc xử lý tiếp. Kết quả cũng kéo thẳng ra được.
+- Tiến trình, bộ đếm giờ và dung lượng giảm được hiện ngay trên tai thỏ, kể cả với tác vụ chạy từ cửa sổ chính.
+- Tiện ích: điều khiển nhạc, hẹn giờ, chụp vùng màn hình, lấy màu, đọc chữ hoặc tạo QR từ bộ nhớ tạm, giữ máy thức, tệp gần đây.
+- Tùy chỉnh kiểu dáng, màu, kích thước, chuyển động, vị trí, phím mở nhanh, chạy cùng Windows. Tự ẩn khi có ứng dụng toàn màn hình.
+- Khi tai thỏ đang bật, đóng cửa sổ chính thì ứng dụng vẫn chạy ở khay hệ thống; thoát hẳn bằng menu của biểu tượng ở khay.
+
 ## [2.0.1] - 2026-12-26
 - Sửa: tách nền AI (và đổi phông nền ảnh thẻ) không chạy trong bản đóng gói; cố định mô hình U2-Net.
 - Sửa: không mở khóa được PDF mã hóa AES trong bản đóng gói.

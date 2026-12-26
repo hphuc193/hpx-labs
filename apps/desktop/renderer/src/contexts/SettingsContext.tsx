@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { NotchSettings } from '../notch/config';
 
 export interface GlobalSettings {
   theme: 'dark' | 'light' | 'system';
@@ -13,6 +14,7 @@ export interface GlobalSettings {
   recentTools: string[];
   zoomToCursor: boolean;
   snapToGrid: boolean;
+  notch?: Partial<NotchSettings>;
 }
 
 interface SettingsContextType {
@@ -73,6 +75,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     reload();
+    // Changed from the tray or the notch window
+    return (window as any).api?.onSettings?.((s: any) => setSettings((prev) => ({ ...prev, ...s, notch: s.notch })));
   }, [reload]);
 
   const updateSettings = useCallback(async (partial: Partial<GlobalSettings>) => {

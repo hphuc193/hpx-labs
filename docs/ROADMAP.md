@@ -1,7 +1,7 @@
 # Lộ trình HPX labs
 
-## Phiên bản hiện tại: 2.0.1
-106 công cụ, xem trước kết quả, Word, Excel, PDF hai chiều, OCR, cập nhật bằng một nút. Chi tiết trong [CHANGELOG](../CHANGELOG.md).
+## Phiên bản hiện tại: 2.1.0
+107 công cụ, xem trước kết quả, Word, Excel, PDF hai chiều, OCR, vùng tai thỏ, cập nhật bằng một nút. Chi tiết trong [CHANGELOG](../CHANGELOG.md).
 
 ## Có thể làm tiếp
 - [ ] Chữ ký số cho bộ cài để Windows không cảnh báo.

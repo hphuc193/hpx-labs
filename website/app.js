@@ -154,7 +154,7 @@
   more.addEventListener('click', () => {
     expanded = !expanded;
     more.setAttribute('aria-expanded', String(expanded));
-    more.textContent = expanded ? 'Thu gọn' : 'Xem đủ 106 công cụ';
+    more.textContent = expanded ? 'Thu gọn' : 'Xem đủ 107 công cụ';
     setShort();
     if (!expanded) $('#cong-cu').scrollIntoView();
   });

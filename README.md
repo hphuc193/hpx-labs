@@ -37,7 +37,7 @@ Miễn phí, mã nguồn mở, không cần tài khoản.
 
 ## Giới thiệu
 
-HPX labs gom **106 công cụ** xử lý tệp hằng ngày vào một ứng dụng, thay cho việc tải tệp lên nhiều trang web khác nhau.
+HPX labs gom **107 công cụ** xử lý tệp hằng ngày vào một ứng dụng, thay cho việc tải tệp lên nhiều trang web khác nhau.
 
 - **Xử lý cục bộ mặc định.** Ảnh, PDF, video và tệp tin được xử lý trên máy bạn. Các dịch vụ giọng nói trực tuyến là [ngoại lệ được liệt kê rõ](#khi-nào-ứng-dụng-dùng-mạng).
 - **Xem trước kết quả.** Hầu hết công cụ dựng thử kết quả ngay khi chọn tệp, trước khi lưu.
@@ -67,6 +67,12 @@ Chọn tệp là khung bên phải dựng thử kết quả. Đổi tùy chọn,
 Ghép nhiều bước thành một quy trình rồi chạy cho nhiều tệp cùng lúc, ví dụ *Word → PDF → Đánh số trang → Nén*.
 
 <img src="docs/images/screenshot-workflows.webp" alt="Trình tạo Quy trình Tự động với các mẫu có sẵn và danh sách bước xử lý" width="100%" />
+
+### Vùng tai thỏ
+
+Kéo tệp tới mép trên màn hình, thả vào một ô để đổi định dạng ngay.
+
+<img src="docs/images/screenshot-notch.webp" alt="Màn hình tùy chỉnh vùng tai thỏ với bản xem trước" width="100%" />
 
 ### Image Editor Studio
 
@@ -107,7 +113,7 @@ Có thể tắt tự động tải trong **Cài đặt → Cập nhật ứng d�
 
 ## Tính năng
 
-Danh sách đủ 106 công cụ có trong [docs/FEATURES.md](docs/FEATURES.md).
+Danh sách đủ 107 công cụ có trong [docs/FEATURES.md](docs/FEATURES.md).
 
 ### 📝 Word, Excel, PowerPoint
 
@@ -152,6 +158,13 @@ Danh sách đủ 106 công cụ có trong [docs/FEATURES.md](docs/FEATURES.md).
 - **8 mẫu quy trình có sẵn**, trong đó có hợp đồng Word thành PDF, báo cáo Excel, bản scan thành Word.
 - Tự tạo quy trình riêng, chia sẻ bằng tệp `.hpxflow.json`. Mật khẩu không được lưu vào tệp này.
 
+### 🏝️ Vùng tai thỏ
+
+- Bật trong **Cài đặt**: một vùng nhỏ hiện ở mép trên giữa màn hình. Kéo tệp tới gần, vùng này mở ra, thả vào một ô là đổi định dạng xong.
+- **Kệ tệp** để cất tạm và kéo ra nơi khác, kết quả cũng kéo ra hoặc dán được ngay.
+- Tiện ích nhanh: điều khiển nhạc, hẹn giờ, chụp vùng màn hình, lấy màu, đọc chữ hoặc tạo QR từ bộ nhớ tạm, giữ máy thức.
+- Tự chọn các ô, màu, kiểu dáng, kích thước, chuyển động và phím mở nhanh.
+
 ### 🗂️ Tiện ích tệp tin và lập trình
 
 - Đổi tên hàng loạt có hoàn tác, tìm tệp trùng lặp, mã băm, phân tích dung lượng, nén và giải nén ZIP.
@@ -172,6 +185,7 @@ Danh sách đủ 106 công cụ có trong [docs/FEATURES.md](docs/FEATURES.md).
 | <kbd>Ctrl</kbd> + <kbd>H</kbd> | Lịch sử tác vụ |
 | <kbd>Ctrl</kbd> + <kbd>,</kbd> | Cài đặt |
 | <kbd>Ctrl</kbd> + <kbd>/</kbd> | Danh sách phím tắt |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> | Mở vùng tai thỏ từ bất kỳ đâu, đổi được trong phần tùy chỉnh |
 
 Phím tắt của Image Editor Studio có trong [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
 

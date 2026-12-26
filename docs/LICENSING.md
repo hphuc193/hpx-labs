@@ -11,6 +11,7 @@ Dự án **HPX labs** được phát hành theo giấy phép mã nguồn mở **
 - **Lucide Icons**: ISC License (Tương đương MIT/BSD). Bộ biểu tượng vector mã nguồn mở chất lượng cao.
 - **Tailwind CSS**: MIT License. Bộ khung CSS tiện ích hiện đại.
 - **electron-updater**: MIT License. Tải và cài bản cập nhật.
+- **koffi**: MIT License. Gọi hàm Windows cho vùng tai thỏ.
 - **Vite**: MIT License. Bộ công cụ xây dựng và đóng gói siêu tốc cho web hiện đại.
 
 ### 2.2. Thành phần Xử lý & Trí tuệ nhân tạo (Processing & AI Layer)

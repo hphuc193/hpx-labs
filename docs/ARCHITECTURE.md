@@ -61,3 +61,8 @@ hphuc-toolkit/
 - **Xem trước:** `services/system/preview.py` chạy đúng tác vụ thật trên tệp tạm (video và âm thanh lấy 6 giây, PDF lấy 20 trang đầu), rồi trả về ảnh trang, bảng hoặc đoạn phát thử.
 - **Office:** `services/office_processing/`. Có Microsoft Office thì gọi qua COM, không có thì dùng python-docx, openpyxl và ReportLab.
 - **Cập nhật:** `main/updater.cjs` dùng electron-updater với GitHub Releases, trạng thái được đẩy tới nút trên thanh tiêu đề qua `update:state`.
+
+## 6. Vùng tai thỏ (2.1.0)
+- **Cửa sổ:** `main/notch.cjs` tạo một cửa sổ trong suốt luôn nằm trên cùng, kích thước cố định và cho chuột đi xuyên qua. Vòng kiểm tra nhẹ (24 đến 90 ms) xem con trỏ và nút chuột để bật nhận chuột khi đang kéo tới gần. Hiệu ứng mở chạy hoàn toàn bằng CSS bên trong nên không phải đổi kích thước cửa sổ.
+- **Hàm Windows:** `main/native.cjs` gọi user32, shell32 qua `koffi` (trạng thái nút chuột, phím nhạc, chép tệp, phát hiện toàn màn hình). Thiếu thư viện thì các phần đó tự tắt.
+- **Giao diện:** trang riêng `renderer/notch.html`, mã trong `src/notch/`. `config.ts` giữ thiết lập và ô mặc định, `run.ts` chạy thao tác theo đúng mô tả trong `toolSpecs.ts`.

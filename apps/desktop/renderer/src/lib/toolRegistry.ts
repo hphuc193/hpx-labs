@@ -75,7 +75,8 @@ import {
   ChartColumn,
   CaseSensitive,
   BookOpenText,
-  Copy
+  Copy,
+  PanelTop
 } from 'lucide-react';
 import type { NavItem } from '../types';
 import { EXT, SPECS } from './toolSpecs';
@@ -258,6 +259,10 @@ const BASE_TOOLS: ToolDef[] = [
   { id: 'workflow', screen: 'workflow', group: 'automation', icon: Sparkles, accepts: [...IMG, ...PDF, ...VID, ...AUD],
     name: { vi: 'Quy trình tự động', en: 'Workflows' },
     desc: { vi: 'Ghép nhiều bước thành dây chuyền tái sử dụng', en: 'Chain steps into reusable pipelines' }, keywords: 'workflow pipeline automation chain' },
+  { id: 'notch', screen: 'notch', group: 'automation', icon: PanelTop, isNew: true,
+    name: { vi: 'Vùng tai thỏ', en: 'Notch' },
+    desc: { vi: 'Kéo tệp tới mép trên màn hình để đổi định dạng ngay', en: 'Drag files to the top edge of the screen to convert them' },
+    keywords: 'notch dynamic island tai tho keo tha drop shelf ke tep' },
 
   // Added in 2.0
   { id: 'office_word_pdf', screen: 'office', tab: 'word_pdf', group: 'office', icon: FileOutput, isNew: true,

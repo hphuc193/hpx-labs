@@ -14,11 +14,14 @@ const fs = require('fs');
 const os = require('os');
 const { WorkerPool } = require('./workerPool.cjs');
 const { setupUpdater } = require('./updater.cjs');
+const { createNotch } = require('./notch.cjs');
 
 // app.getVersion() returns Electron's own version when running from source
 const APP_VERSION = require('../../../package.json').version;
 
 let mainWindow = null;
+let notch = null;
+let pendingScreen = '';
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 
 // Ensure Windows Taskbar uses custom App User Model ID (required for notifications too)
@@ -49,13 +52,24 @@ function extractFileArgs(argv) {
 let pendingOpenFiles = extractFileArgs(process.argv);
 
 app.on('second-instance', (event, argv) => {
-  const files = extractFileArgs(argv);
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-    if (files.length > 0) mainWindow.webContents.send('app:open-files', files);
-  }
+  openMain({ files: extractFileArgs(argv) });
 });
+
+/** Show the main window (creating it again if only the notch is running) and pass files or a screen to it. */
+function openMain({ files, screen: target } = {}) {
+  if (!app.isReady()) return;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    if (target) mainWindow.webContents.send('app:navigate', target);
+    if (files?.length) mainWindow.webContents.send('app:open-files', files);
+  } else {
+    if (files?.length) pendingOpenFiles = files;
+    pendingScreen = target || '';
+    createWindow();
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Persistence helpers
@@ -137,13 +151,21 @@ function saveWindowState() {
   saveJson(windowStatePath, { ...b, isMaximized: mainWindow.isMaximized() });
 }
 
-function createWindow() {
-  const iconPath = fs.existsSync(path.join(__dirname, '../../../icon.ico'))
-    ? path.join(__dirname, '../../../icon.ico')
-    : fs.existsSync(path.join(__dirname, '../../renderer/public/icon.ico'))
-    ? path.join(__dirname, '../../renderer/public/icon.ico')
-    : path.join(__dirname, '../../renderer/public/icon.png');
+const iconPath = fs.existsSync(path.join(__dirname, '../../../icon.ico'))
+  ? path.join(__dirname, '../../../icon.ico')
+  : fs.existsSync(path.join(__dirname, '../../renderer/public/icon.ico'))
+  ? path.join(__dirname, '../../renderer/public/icon.ico')
+  : path.join(__dirname, '../../renderer/public/icon.png');
 
+/** Extra pages (the notch) come from the same place as the main one. */
+function loadPage(win, page) {
+  const file = path.join(__dirname, '../../../dist', page);
+  if (isDev && process.env.VITE_DEV_SERVER_URL) win.loadURL(new URL(page, process.env.VITE_DEV_SERVER_URL).href);
+  else if (fs.existsSync(file) || app.isPackaged) win.loadFile(file);
+  else win.loadURL(`http://localhost:5173/${page}`);
+}
+
+function createWindow() {
   const state = loadWindowState();
   mainWindow = new BrowserWindow({
     width: state?.width || 1320,
@@ -241,7 +263,18 @@ p{color:#aaa;line-height:1.6;font-size:14px}code{background:#222;padding:2px 6px
     }
   }
 
-  mainWindow.on('close', saveWindowState);
+  mainWindow.on('close', () => {
+    saveWindowState();
+    if (!quitting && notch?.enabled() && !appSettings.notch?.trayHintShown) {
+      saveNotch({ trayHintShown: true });
+      const vi = appSettings.language !== 'en';
+      if (Notification.isSupported())
+        new Notification({
+          title: vi ? 'HPX labs vẫn chạy cho vùng tai thỏ' : 'HPX labs keeps running for the notch',
+          body: vi ? 'Muốn thoát hẳn: nhấp phải biểu tượng HPX ở khay hệ thống, chọn Thoát.' : 'To quit, right-click the HPX icon in the system tray.'
+        }).show();
+    }
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -250,7 +283,24 @@ p{color:#aaa;line-height:1.6;font-size:14px}code{background:#222;padding:2px 6px
 if (gotLock) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
-    createWindow();
+    notch = createNotch({
+      getSettings: () => appSettings,
+      saveNotch,
+      openMain,
+      hasMain: () => !!mainWindow && !mainWindow.isDestroyed(),
+      preload: path.join(__dirname, '../preload/index.cjs'),
+      load: loadPage,
+      icon: iconPath,
+      userData,
+      log: (line) => {
+        try {
+          fs.appendFileSync(logFile, `${line}\n`);
+        } catch (e) {}
+      }
+    });
+    // Started with Windows: only the notch, the main window opens on demand
+    if (!(process.argv.includes('--notch') && notch.enabled())) createWindow();
+    notch.apply();
     setupUpdater({
       version: APP_VERSION,
       send,
@@ -275,7 +325,10 @@ app.on('window-all-closed', () => {
   }
 });
 
+let quitting = false;
 app.on('before-quit', () => {
+  quitting = true;
+  notch?.dispose();
   clearTimeout(historySaveTimer);
   saveJson(historyPath, taskHistory.slice(0, HISTORY_LIMIT));
   workerPool.dispose();
@@ -303,6 +356,7 @@ function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+  notch?.broadcast(channel, payload);
 }
 
 // ---------------------------------------------------------------------------
@@ -434,10 +488,10 @@ const INPUT_ARRAY_KEYS = ['file_list', 'image_paths', 'items', 'input_paths'];
  * Bảo vệ tệp người dùng: không bao giờ ghi đè tệp nguồn; áp dụng chính sách
  * overwriteAction (rename | ask | overwrite) khi tệp đầu ra đã tồn tại.
  */
-async function protectOutputPath(action, params) {
+async function protectOutputPath(action, params, policy = appSettings.overwriteAction || 'rename') {
   if (!params || typeof params !== 'object') return { params };
   if (action === 'pipeline:run') {
-    return { params: { ...params, overwrite: appSettings.overwriteAction === 'overwrite' } };
+    return { params: { ...params, overwrite: policy === 'overwrite' } };
   }
   const out = params.output_path;
   if (typeof out !== 'string' || !out) return { params };
@@ -452,7 +506,6 @@ async function protectOutputPath(action, params) {
   }
   if (!fs.existsSync(out)) return { params };
 
-  const policy = appSettings.overwriteAction || 'rename';
   if (policy === 'overwrite') return { params };
   if (policy === 'ask' && mainWindow) {
     const { response } = await dialog.showMessageBox(mainWindow, {
@@ -510,7 +563,9 @@ ipcMain.handle('task:execute', async (event, payload) => {
       ? payload.taskId
       : `task_${Date.now().toString(36)}_${(++taskCounter).toString(36)}`;
 
-  const guarded = await protectOutputPath(action, payload.params || {});
+  // A quick drop never asks and never replaces a file
+  const quick = !!notch?.isNotch(event.sender);
+  const guarded = await protectOutputPath(action, payload.params || {}, quick ? 'rename' : undefined);
   const startTime = Date.now();
   const record = {
     id: taskId,
@@ -573,7 +628,7 @@ ipcMain.handle('task:execute', async (event, payload) => {
 
   if (!silent) {
     pushHistory(record);
-    maybeNotify(record);
+    if (!quick) maybeNotify(record);
   }
   return { ...res, id: taskId };
 });
@@ -610,17 +665,35 @@ ipcMain.handle('task:delete_history', (event, id) => {
 ipcMain.handle('settings:get', () => appSettings);
 ipcMain.handle('settings:save', (event, newSettings) => {
   if (!newSettings || typeof newSettings !== 'object') return appSettings;
-  const allowed = ['theme', 'language', 'defaultOutputDir', 'maxParallelTasks', 'overwriteAction', 'autoOpenFolder', 'notifyOnComplete', 'autoUpdate', 'favorites', 'recentTools', 'zoomToCursor', 'snapToGrid'];
+  const allowed = ['theme', 'language', 'defaultOutputDir', 'maxParallelTasks', 'overwriteAction', 'autoOpenFolder', 'notifyOnComplete', 'autoUpdate', 'favorites', 'recentTools', 'zoomToCursor', 'snapToGrid', 'notch'];
   const clean = {};
   for (const k of allowed) if (k in newSettings) clean[k] = newSettings[k];
   if ('maxParallelTasks' in clean) clean.maxParallelTasks = Math.max(1, Math.min(8, Number(clean.maxParallelTasks) || 1));
+  if ('notch' in clean) {
+    if (!clean.notch || typeof clean.notch !== 'object' || JSON.stringify(clean.notch).length > 200000) delete clean.notch;
+  }
   appSettings = { ...appSettings, ...clean };
   saveJson(settingsPath, appSettings);
+  settingsChanged(event.sender, 'notch' in clean || 'language' in clean);
   return appSettings;
 });
+
+/** Keep both windows in step; the sender already has the new values. */
+function settingsChanged(sender, notchToo) {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents !== sender) mainWindow.webContents.send('settings:update', appSettings);
+  if (notchToo) notch?.apply();
+  if (!notch?.isNotch(sender)) notch?.broadcast('settings:update', appSettings);
+}
+
+function saveNotch(patch) {
+  appSettings = { ...appSettings, notch: { ...appSettings.notch, ...patch } };
+  saveJson(settingsPath, appSettings);
+  settingsChanged(null, true);
+}
 ipcMain.handle('settings:reset', () => {
   appSettings = { ...defaultSettings };
   saveJson(settingsPath, appSettings);
+  settingsChanged(null, true);
   return appSettings;
 });
 
@@ -628,7 +701,7 @@ ipcMain.handle('settings:reset', () => {
 // Files
 // ---------------------------------------------------------------------------
 ipcMain.handle('file:pick', async (event, options) => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const result = await dialog.showOpenDialog(...(mainWindow ? [mainWindow] : []), {
     title: options?.title || 'Chọn tệp tin',
     properties: options?.properties || ['openFile', 'multiSelections'],
     filters: options?.filters || []
@@ -637,7 +710,7 @@ ipcMain.handle('file:pick', async (event, options) => {
 });
 
 ipcMain.handle('file:save_dialog', async (event, options) => {
-  return dialog.showSaveDialog(mainWindow, {
+  return dialog.showSaveDialog(...(mainWindow ? [mainWindow] : []), {
     title: options?.title || 'Lưu tệp',
     defaultPath: options?.defaultPath,
     filters: options?.filters || []
@@ -720,6 +793,12 @@ ipcMain.handle('app:get_pending_files', () => {
   const files = pendingOpenFiles;
   pendingOpenFiles = [];
   return files;
+});
+
+ipcMain.handle('app:get_pending_screen', () => {
+  const target = pendingScreen;
+  pendingScreen = '';
+  return target;
 });
 
 function dirSize(p) {

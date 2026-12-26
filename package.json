@@ -1,6 +1,6 @@
 {
   "name": "hpx-labs",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "All-in-one Local-First Desktop File Utility: Image Studio AI, Audio Speech & Voice Clone, PDF Suite, Video FFmpeg, DevTools.",
   "author": "HPhuc Development Team",
   "license": "MIT",
@@ -78,7 +78,8 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

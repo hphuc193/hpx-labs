@@ -26,6 +26,7 @@ export const SCREEN_TITLE_KEYS: Record<NavItem, string> = {
   dev: 'nav.dev',
   batch: 'nav.batch',
   workflow: 'nav.workflow',
+  notch: 'nav.notch',
   history: 'nav.history',
   settings: 'nav.settings'
 };
