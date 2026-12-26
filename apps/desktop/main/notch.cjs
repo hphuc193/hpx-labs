@@ -30,7 +30,12 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
   let passDrag = false;
   let draggingOut = false;
   let hidden = false;
+  let shown = false;
+  let hwnd = 0; // native window handle
   let lastFullscreenCheck = 0;
+  let lastDesktopCheck = 0;
+  let desktop = false; // only the desktop is showing and the notch should stay out of the way
+  let tucked = false; // the renderer has slid the notch off the screen
   let otherDisplay = { id: 0, since: 0 };
   let displayId = 0;
   let hotkey = '';
@@ -55,6 +60,7 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
       reach: clamp(s.reach, 20, 200, 90),
       panelWidth: clamp(s.panelWidth, 480, 860, 640),
       hideFullscreen: s.hideFullscreen !== false,
+      hideOnDesktop: s.hideOnDesktop === true,
       hotkey: typeof s.hotkey === 'string' ? s.hotkey : '',
       launchAtLogin: s.launchAtLogin === true
     };
@@ -83,7 +89,7 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
   }
 
   function createWindow() {
-    interactive = inside = open = hidden = false;
+    interactive = inside = open = hidden = shown = tucked = false;
     hit = null;
     win = new BrowserWindow({
       width: 720,
@@ -92,6 +98,7 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
       frame: false,
       transparent: true,
       hasShadow: false,
+      type: 'toolbar',
       resizable: false,
       movable: false,
       minimizable: false,
@@ -105,6 +112,8 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
     });
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setIgnoreMouseEvents(true);
+    const raw = win.getNativeWindowHandle();
+    hwnd = raw.length === 8 ? Number(raw.readBigInt64LE()) : raw.readInt32LE();
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     win.webContents.on('render-process-gone', (e, d) => {
@@ -122,6 +131,7 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
       if (!win) return;
       place();
       win.showInactive();
+      shown = true;
     });
     load(win, 'notch.html');
     clearTimeout(timer);
@@ -143,7 +153,8 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
       const c = cfg();
       if (now - lastFullscreenCheck > 1200) {
         lastFullscreenCheck = now;
-        const hide = c.hideFullscreen && !open && native.fullscreenBusy();
+        // Windows reports the bare desktop as a full-screen app too
+        const hide = c.hideFullscreen && !open && native.fullscreenBusy() && !native.desktopShowing(hwnd);
         if (hide !== hidden) {
           hidden = hide;
           if (hide) win.hide();
@@ -153,9 +164,18 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
           }
         }
       }
-      if (hidden || !win.isVisible()) {
+      if (hidden || !shown) {
         next = 400;
         return;
+      }
+      native.keepShown(hwnd);
+      if (now - lastDesktopCheck > 500) {
+        lastDesktopCheck = now;
+        const v = c.hideOnDesktop && native.desktopShowing(hwnd);
+        if (v !== desktop) {
+          desktop = v;
+          broadcast('notch:desktop', v);
+        }
       }
       const p = screen.getCursorScreenPoint();
       if (c.display === 'cursor' && !open) {
@@ -169,7 +189,7 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
       const y = p.y - b.y;
       const r = hit || { x: b.width / 2 - 90, y: 0, width: 180, height: 32 };
       const near = (m) => x >= r.x - m && x <= r.x + r.width + m && y >= -2 && y <= r.y + r.height + m;
-      const over = near(open ? 8 : 1);
+      const over = !tucked && near(open ? 8 : 1);
       const down = native.mouseDown();
       if (down && !wasDown) pressInside = over;
       if (!down) pressInside = passDrag = false;
@@ -308,12 +328,13 @@ function createNotch({ getSettings, saveNotch, openMain, hasMain, preload, load,
   const fromNotch = (e) => !!win && e.sender === win.webContents;
   const handle = (channel, fn) => ipcMain.handle(channel, (e, ...a) => (fromNotch(e) ? fn(...a) : null));
 
-  handle('notch:init', () => ({ settings: getSettings(), shelf: shelf.filter((p) => fs.existsSync(p)), stash, awake: awake >= 0, native: !!native.load() }));
-  ipcMain.on('notch:layout', (e, r, isOpen) => {
+  handle('notch:init', () => ({ settings: getSettings(), shelf: shelf.filter((p) => fs.existsSync(p)), stash, awake: awake >= 0, native: !!native.load(), desktop }));
+  ipcMain.on('notch:layout', (e, r, isOpen, isTucked) => {
     if (!fromNotch(e) || !r) return;
     hit = { x: Number(r.x) || 0, y: Number(r.y) || 0, width: Number(r.width) || 0, height: Number(r.height) || 0 };
     if (open && !isOpen && win.isFocusable()) win.setFocusable(false);
     open = !!isOpen;
+    tucked = !!isTucked;
   });
   ipcMain.on('notch:pass', (e) => {
     if (!fromNotch(e)) return;

@@ -12,6 +12,9 @@ for (const bad of [null, undefined, 5, 'x', [], { width: 'abc', shape: 'blob', b
   assert.ok(n.width >= LIMITS.width[0] && n.width <= LIMITS.width[1]);
   assert.ok(Array.isArray(n.actions) && Array.isArray(n.modules));
 }
+assert.equal(NOTCH_DEFAULTS.hideOnDesktop, false);
+assert.equal(normalizeNotch({ hideOnDesktop: true } as any).hideOnDesktop, true);
+assert.equal(normalizeNotch({ hideOnDesktop: 'yes' } as any).hideOnDesktop, false);
 assert.equal(normalizeNotch({ panelWidth: 99999 } as any).panelWidth, LIMITS.panelWidth[1]);
 assert.deepEqual(normalizeNotch({ actions: [{ id: 'a', tool: 'gone' }] } as any).actions, []);
 assert.deepEqual(normalizeNotch(normalizeNotch({ enabled: true } as any)), normalizeNotch({ enabled: true } as any));

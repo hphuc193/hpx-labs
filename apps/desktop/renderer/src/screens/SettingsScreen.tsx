@@ -329,6 +329,13 @@ export const SettingsScreen: React.FC = () => {
         }
       >
         <Toggle checked={settings.notch?.enabled === true} onChange={(v) => updateSettings({ notch: { ...normalizeNotch(settings.notch), enabled: v } })} label={vi ? 'Bật vùng tai thỏ' : 'Turn on the notch'} />
+        {settings.notch?.enabled === true && (
+          <Toggle
+            checked={settings.notch?.hideOnDesktop === true}
+            onChange={(v) => updateSettings({ notch: { ...normalizeNotch(settings.notch), hideOnDesktop: v } })}
+            label={vi ? 'Ẩn tai thỏ khi đang ở màn hình desktop, tự hiện khi kéo tệp tới gần' : 'Hide the notch on the desktop, show it when a file is dragged close'}
+          />
+        )}
       </Section>
 
       <Section icon={RefreshCw} title={t('settings.updates')} desc={t('settings.updates_desc')}>

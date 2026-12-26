@@ -80,6 +80,8 @@ export const NotchApp: React.FC = () => {
   const [app, setApp] = useState<any>({ language: 'vi', maxParallelTasks: 2, defaultOutputDir: '' });
   const [mode, setMode] = useState<Mode>('idle');
   const [tab, setTab] = useState<Tab>('files');
+  const [warm, setWarm] = useState(true);
+  const [desktop, setDesktop] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [shelf, setShelf] = useState<string[]>([]);
   const [sel, setSel] = useState<string[]>([]);
@@ -168,6 +170,7 @@ export const NotchApp: React.FC = () => {
       stash.current = r.stash;
       setShelf(r.shelf);
       setAwake(r.awake);
+      setDesktop(r.desktop === true);
       read(r.settings);
     });
     const offs = [
@@ -187,6 +190,7 @@ export const NotchApp: React.FC = () => {
         openPanel();
         closeLater(7000); // opened from the keyboard or the settings: the pointer may never come
       }),
+      bridge?.onDesktop((v: boolean) => setDesktop(v)),
       bridge?.onClose(close),
       bridge?.onBlur(() => closeLater(150)),
       bridge?.onDragEnd(() => {
@@ -379,6 +383,8 @@ export const NotchApp: React.FC = () => {
   const busy = !!running || !!other;
   const wide = busy || !!flash;
   const c = cfg || normalizeNotch(null);
+  // Nothing but the desktop on screen: stay hidden until a file comes close or there is something to show
+  const tucked = desktop && !open && !wide && !left;
   const line = c.shape === 'line' && !wide && !left;
   const idleW = wide ? Math.max(c.width, 300) : left ? Math.max(c.width, 170) : c.idle === 'date' ? Math.max(c.width, 210) : c.width;
   const width = open ? c.panelWidth : idleW;
@@ -387,11 +393,11 @@ export const NotchApp: React.FC = () => {
   useEffect(() => {
     if (!cfg) return;
     const top = c.shape === 'island' ? 8 : 0;
-    const report = () => bridge?.layout({ x: (window.innerWidth - width) / 2, y: 0, width, height: Math.max(height, 8) + top }, open);
+    const report = () => bridge?.layout({ x: (window.innerWidth - width) / 2, y: 0, width, height: Math.max(height, 8) + top }, open, tucked);
     report();
     window.addEventListener('resize', report);
     return () => window.removeEventListener('resize', report);
-  }, [cfg, width, height, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cfg, width, height, open, tucked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spot = (e: React.MouseEvent) => {
     const el = (e.target as HTMLElement).closest('.tile') as HTMLElement | null;
@@ -400,6 +406,14 @@ export const NotchApp: React.FC = () => {
     el.style.setProperty('--mx', `${e.clientX - r.left}px`);
     el.style.setProperty('--my', `${e.clientY - r.top}px`);
   };
+
+  const ready = !!cfg;
+  useEffect(() => {
+    if (!ready) return;
+    setWarm(true);
+    const id = setTimeout(() => setWarm(false), 1000);
+    return () => clearTimeout(id);
+  }, [ready, desktop, c.bg, c.accent, c.panelWidth]);
 
   const dropTiles = useMemo(() => c.actions.filter((a) => fitsExts(a, drag.exts, drag.count)), [c.actions, drag]);
   const selTiles = useMemo(() => (sel.length ? c.actions.filter((a) => usable(a, sel).length) : []), [c.actions, sel]);
@@ -549,7 +563,7 @@ export const NotchApp: React.FC = () => {
 
   return (
     <div className="notch-stage" onMouseMove={spot} onDragOver={spot}>
-      <Shell cfg={c} open={open} width={width} height={height} near={mode === 'drag'} progress={running ? running.progress : other ? other.progress : null}>
+      <Shell cfg={c} open={open} width={width} height={height} near={mode === 'drag'} tucked={tucked} progress={running ? running.progress : other ? other.progress : null}>
         <div className={`layer ${open ? 'off' : ''}`} style={{ width: idleW, height: '100%' }} aria-hidden={open}>
           {!line && (
             <button className="idle w-full" onClick={() => openPanel(running || flash ? 'files' : undefined)} aria-label={L('Mở vùng tai thỏ', 'Open the notch')}>
@@ -759,6 +773,28 @@ export const NotchApp: React.FC = () => {
           </div>
         )}
       </Shell>
+      {warm && !open && (
+        <div className="warm-up" aria-hidden>
+          <Shell cfg={c} open near width={c.panelWidth} height={330}>
+            <div className="layer" style={{ width: idleW }}>
+              <div className="idle">
+                <img src={logo} alt="" width={15} height={15} />
+                <span>{time}</span>
+              </div>
+            </div>
+            <div className="layer" style={{ width: c.panelWidth, height: 'auto', animation: 'none' }}>
+            <div className="sheet">
+              <div className="bar">
+                <span className="font-semibold">{L('Thả vào một ô để xử lý ngay', 'Drop on a tile to run it')}</span>
+              </div>
+              <div className="tiles">
+                {c.actions.slice(0, c.columns * 5).map((a, i) => tile(`w${a.id}`, actionLabel(a, lang), toolOf(a).icon, i, i === 0 ? 'hot' : i === 1 ? 'special' : ''))}
+              </div>
+            </div>
+            </div>
+          </Shell>
+        </div>
+      )}
     </div>
   );
 };

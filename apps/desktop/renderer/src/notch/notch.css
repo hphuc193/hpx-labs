@@ -9,7 +9,7 @@
   flex: none;
   color: var(--n-fg);
   font-size: 12px;
-  transition: width var(--time) var(--ease), height var(--time) var(--ease), margin var(--time) var(--ease), filter 0.3s ease;
+  transition: width var(--time) var(--ease), height var(--time) var(--ease), margin var(--time) var(--ease), translate var(--time) var(--ease), opacity 0.16s ease, filter 0.3s ease;
   --soft: color-mix(in srgb, var(--n-fg) 9%, transparent);
   --softer: color-mix(in srgb, var(--n-fg) 5%, transparent);
   --line: color-mix(in srgb, var(--n-fg) 15%, transparent);
@@ -35,6 +35,16 @@
 .notch.open .notch-body { border-radius: 0 0 26px 26px; }
 .notch.edge .notch-body { box-shadow: inset 0 0 0 1px var(--softer), inset 0 -1px 0 0 var(--soft); }
 .notch.near .notch-body { box-shadow: inset 0 0 0 1.5px var(--n-accent); }
+
+/* Out of sight above the edge of the screen: leaves calmly, comes back with the chosen motion */
+.notch.tucked { translate: 0 -64px; opacity: 0; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.5, 0, 0.8, 0.4), ease; transition-duration: 0.3s, 0.3s, 0.3s, 0.3s, 0.3s, 0.3s; }
+
+/* Drawn once, practically invisible, so the first real opening does not wait for the graphics card */
+.warm-up { position: absolute; top: 0; opacity: 0.01; pointer-events: none; }
+.warm-up .notch { animation: warm-up 0.7s ease both; }
+.warm-up .layer { height: 30px; animation: warm-blur 0.7s ease both; }
+@keyframes warm-blur { to { opacity: 0.02; filter: blur(6px); scale: 0.96; } }
+@keyframes warm-up { from { width: 190px; height: 30px; translate: 0 -64px; } }
 
 /* Concave corners where the shape meets the edge of the screen */
 .ear { position: absolute; top: 0; width: 10px; height: 10px; pointer-events: none; }

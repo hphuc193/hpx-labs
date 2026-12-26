@@ -13,10 +13,22 @@ function load() {
     const user32 = koffi.load('user32.dll');
     const shell32 = koffi.load('shell32.dll');
     const kernel32 = koffi.load('kernel32.dll');
+    const dwmapi = koffi.load('dwmapi.dll');
+    koffi.struct('HPX_RECT', { left: 'long', top: 'long', right: 'long', bottom: 'long' });
     api = {
       keyState: user32.func('int16 __stdcall GetAsyncKeyState(int)'),
       keyEvent: user32.func('void __stdcall keybd_event(uint8, uint8, uint32, uintptr)'),
       notificationState: shell32.func('int32 __stdcall SHQueryUserNotificationState(_Out_ int *)'),
+      topWindow: user32.func('intptr __stdcall GetTopWindow(intptr)'),
+      nextWindow: user32.func('intptr __stdcall GetWindow(intptr, uint32)'),
+      isVisible: user32.func('bool __stdcall IsWindowVisible(intptr)'),
+      setPos: user32.func('bool __stdcall SetWindowPos(intptr, intptr, int, int, int, int, uint32)'),
+      isIconic: user32.func('bool __stdcall IsIconic(intptr)'),
+      exStyle: user32.func('int32 __stdcall GetWindowLongW(intptr, int)'),
+      className: user32.func('int __stdcall GetClassNameW(intptr, void *, int)'),
+      windowRect: user32.func('bool __stdcall GetWindowRect(intptr, _Out_ HPX_RECT *)'),
+      monitorOf: user32.func('intptr __stdcall MonitorFromWindow(intptr, uint32)'),
+      dwmAttribute: dwmapi.func('int32 __stdcall DwmGetWindowAttribute(intptr, uint32, _Out_ int *, uint32)'),
       clipboardSeq: user32.func('uint32 __stdcall GetClipboardSequenceNumber()'),
       openClipboard: user32.func('bool __stdcall OpenClipboard(void *)'),
       closeClipboard: user32.func('bool __stdcall CloseClipboard()'),
@@ -49,6 +61,42 @@ function fullscreenBusy() {
   if (!n) return false;
   const out = [0];
   return n.notificationState(out) === 0 && [2, 3, 4].includes(out[0]);
+}
+
+const SHELL_CLASSES = new Set(['Shell_TrayWnd', 'Shell_SecondaryTrayWnd', 'NotifyIconOverflowWindow', 'TopLevelWindowForOverflowXamlIsland']);
+
+/**
+ * Only the desktop is showing on the screen that holds `own` (a native window handle).
+ * Walks the windows from the top and stops at the desktop, so "Show desktop" counts too.
+ */
+function desktopShowing(own) {
+  const n = load();
+  if (!n) return false;
+  const monitor = n.monitorOf(own, 2);
+  const buf = Buffer.alloc(128);
+  let h = n.topWindow(0);
+  for (let i = 0; h && i < 3000; i++, h = n.nextWindow(h, 2)) {
+    if (h === own || !n.isVisible(h) || n.isIconic(h)) continue;
+    const cls = buf.toString('utf16le', 0, n.className(h, buf, 64) * 2);
+    if (cls === 'Progman' || cls === 'WorkerW') return true;
+    // Tool windows, windows that never take focus and click-through overlays are not apps
+    if (SHELL_CLASSES.has(cls) || n.exStyle(h, -20) & (0x80 | 0x08000000 | 0x20)) continue;
+    const cloaked = [0];
+    if (n.dwmAttribute(h, 14, cloaked, 4) === 0 && cloaked[0]) continue; // other virtual desktop, suspended app
+    if (n.monitorOf(h, 0) !== monitor) continue;
+    const r = {};
+    n.windowRect(h, r);
+    if (r.right - r.left < 80 || r.bottom - r.top < 60) continue;
+    return false;
+  }
+  return true;
+}
+
+/** "Show desktop" (Win+D) hides always-on-top windows without Electron noticing: bring ours back. */
+function keepShown(own) {
+  const n = load();
+  if (!n || n.isVisible(own)) return false;
+  return n.setPos(own, -1, 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x40); // topmost, same place, no focus, show
 }
 
 const MEDIA = { next: 0xb0, prev: 0xb1, play: 0xb3, mute: 0xad, down: 0xae, up: 0xaf };
@@ -115,4 +163,4 @@ function clipboardFiles() {
   }
 }
 
-module.exports = { load, mouseDown, fullscreenBusy, mediaKey, clipboardSeq, copyFiles, clipboardFiles };
+module.exports = { load, mouseDown, fullscreenBusy, desktopShowing, keepShown, mediaKey, clipboardSeq, copyFiles, clipboardFiles };

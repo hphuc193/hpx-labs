@@ -261,6 +261,7 @@ export const NotchScreen: React.FC = () => {
             <Check label={L('Tự chép kết quả', 'Copy the result')} desc={L('Xong là dán được ngay bằng Ctrl+V', 'Ready to paste with Ctrl+V')} value={draft.copyResult} onChange={(copyResult) => set({ copyResult })} />
             <Check label={L('Âm báo khi xong', 'Sound when done')} value={draft.sound} onChange={(sound) => set({ sound })} />
             <Check label={L('Ẩn khi có ứng dụng toàn màn hình', 'Hide during full-screen apps')} desc={L('Trò chơi, phim, trình chiếu', 'Games, films, presentations')} value={draft.hideFullscreen} onChange={(hideFullscreen) => set({ hideFullscreen })} />
+            <Check label={L('Ẩn khi đang ở màn hình desktop', 'Hide on the desktop')} desc={L('Khi không mở cửa sổ nào. Kéo tệp tới gần mép trên thì tự hiện ra', 'When no window is open. Comes back when you drag a file to the top edge')} value={draft.hideOnDesktop} onChange={(hideOnDesktop) => set({ hideOnDesktop })} />
             <Check label={L('Chạy cùng Windows', 'Start with Windows')} desc={L('Chỉ mở tai thỏ, không mở cửa sổ chính. Có tác dụng với bản đã đóng gói.', 'Opens only the notch, not the main window. Works in the packaged app.')} value={draft.launchAtLogin} onChange={(launchAtLogin) => set({ launchAtLogin })} />
           </Panel>
 

@@ -7,6 +7,7 @@ interface Props {
   width: number;
   height: number;
   near?: boolean;
+  tucked?: boolean;
   progress?: number | null;
   children: React.ReactNode;
   innerRef?: React.Ref<HTMLDivElement>;
@@ -14,11 +15,11 @@ interface Props {
 }
 
 /** The shape itself: used by the real notch and by the preview in the settings. */
-export const Shell: React.FC<Props> = ({ cfg, open, width, height, near, progress, children, innerRef, onClick }) => (
+export const Shell: React.FC<Props> = ({ cfg, open, width, height, near, tucked, progress, children, innerRef, onClick }) => (
   <div
     ref={innerRef}
     onClick={onClick}
-    className={`notch shape-${cfg.shape} motion-${cfg.motion} ${open ? 'open' : ''} ${near ? 'near' : ''} ${cfg.border ? 'edge' : ''} ${cfg.shadow ? 'lift' : ''}`}
+    className={`notch shape-${cfg.shape} motion-${cfg.motion} ${open ? 'open' : ''} ${near ? 'near' : ''} ${tucked ? 'tucked' : ''} ${cfg.border ? 'edge' : ''} ${cfg.shadow ? 'lift' : ''}`}
     style={{ ...notchVars(cfg), width, height }}
   >
     <i className="ear left" />

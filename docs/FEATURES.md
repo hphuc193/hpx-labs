@@ -1,4 +1,4 @@
-# Bảng tính năng HPX labs 2.1.0
+# Bảng tính năng HPX labs 2.1.1
 
 107 công cụ có trong giao diện, lấy từ `apps/desktop/renderer/src/lib/toolRegistry.ts`.
 

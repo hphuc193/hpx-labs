@@ -1,5 +1,11 @@
 # Nhật Ký Thay Đổi (Changelog)
 
+## [2.1.1] - 2026-12-26
+- Vùng tai thỏ: thêm tùy chọn **Ẩn khi đang ở màn hình desktop**. Khi không mở cửa sổ nào, tai thỏ trượt khỏi màn hình và tự hiện ra khi kéo tệp tới gần mép trên.
+- Sửa: tai thỏ biến mất và không nhận tệp khi bấm Win+D hoặc khi chỉ còn màn hình desktop.
+- Sửa: lần mở tai thỏ đầu tiên bị khựng.
+- Sửa: chạy từ mã nguồn làm taskbar hiện icon Electron thay cho icon HPX labs.
+
 ## [2.1.0] - 2026-12-26
 ### Vùng tai thỏ
 - Vùng nhỏ ở mép trên giữa màn hình, bật trong **Cài đặt** hoặc màn hình **Vùng tai thỏ**. Kéo tệp tới gần thì tự mở ra, thả vào một ô để đổi định dạng ngay. Chỉ những ô hợp với loại tệp đang kéo mới hiện.

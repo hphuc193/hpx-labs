@@ -26,7 +26,9 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 
 // Ensure Windows Taskbar uses custom App User Model ID (required for notifications too)
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.hpxlabs.desktop');
+  // Running from source needs its own id: Electron then adds an "Electron" shortcut carrying that id to the
+  // Start menu, and with a shared id the taskbar would show the Electron icon for the installed app too.
+  app.setAppUserModelId(app.isPackaged ? 'com.hpxlabs.desktop' : 'com.hpxlabs.desktop.dev');
 }
 
 // ---------------------------------------------------------------------------
@@ -187,6 +189,8 @@ function createWindow() {
     title: 'HPX labs'
   });
 
+  // An id no shortcut uses, so the taskbar takes the window icon when running from source
+  if (process.platform === 'win32' && !app.isPackaged) mainWindow.setAppDetails({ appId: 'com.hpxlabs.desktop.dev.window' });
   if (state?.isMaximized) mainWindow.maximize();
   mainWindow.once('ready-to-show', () => mainWindow && mainWindow.show());
 

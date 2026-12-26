@@ -76,7 +76,7 @@ contextBridge.exposeInMainWorld('api', {
   notch: {
     init: () => ipcRenderer.invoke('notch:init'),
     demo: () => ipcRenderer.invoke('notch:demo'),
-    layout: (rect, open) => ipcRenderer.send('notch:layout', rect, open),
+    layout: (rect, open, tucked) => ipcRenderer.send('notch:layout', rect, open, tucked),
     passDrag: () => ipcRenderer.send('notch:pass'),
     focus: () => ipcRenderer.send('notch:focus'),
     saveShelf: (paths) => ipcRenderer.send('notch:shelf', paths),
@@ -96,6 +96,7 @@ contextBridge.exposeInMainWorld('api', {
     onOpen: subscribe('notch:open'),
     onClose: subscribe('notch:close'),
     onBlur: subscribe('notch:blur'),
+    onDesktop: subscribe('notch:desktop'),
     onDragEnd: subscribe('notch:drag_end')
   }
 });

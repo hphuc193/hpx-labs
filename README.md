@@ -164,6 +164,7 @@ Danh sách đủ 107 công cụ có trong [docs/FEATURES.md](docs/FEATURES.md).
 - **Kệ tệp** để cất tạm và kéo ra nơi khác, kết quả cũng kéo ra hoặc dán được ngay.
 - Tiện ích nhanh: điều khiển nhạc, hẹn giờ, chụp vùng màn hình, lấy màu, đọc chữ hoặc tạo QR từ bộ nhớ tạm, giữ máy thức.
 - Tự chọn các ô, màu, kiểu dáng, kích thước, chuyển động và phím mở nhanh.
+- Có thể ẩn khi đang ở màn hình desktop, chỉ hiện ra lúc kéo tệp tới gần.
 
 ### 🗂️ Tiện ích tệp tin và lập trình
 

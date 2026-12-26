@@ -23,6 +23,7 @@ export interface NotchSettings {
   openOn: 'click' | 'hover';
   closeDelay: number;
   hideFullscreen: boolean;
+  hideOnDesktop: boolean;
   hotkey: string;
   launchAtLogin: boolean;
   sound: boolean;
@@ -89,6 +90,7 @@ export const NOTCH_DEFAULTS: NotchSettings = {
   openOn: 'click',
   closeDelay: 600,
   hideFullscreen: true,
+  hideOnDesktop: false,
   hotkey: 'Control+Shift+Space',
   launchAtLogin: false,
   sound: true,
